@@ -5,6 +5,14 @@ cohorts. Each pipeline selects primary tumors, checks sample-to-patient identiti
 preserves separate features sharing a gene, and exports aligned CSV and AnnData
 (`.h5ad`) datasets with the same file layout.
 
+**GSVA results:** [Start with the visual team report](docs/results/gsva_outcomes/README.md)
+for endpoint results, module lists, hazard-ratio plots and cross-cohort directions.
+The screen found 49 effect-plus-FDR associations and 28 survival-shortlist associations;
+these are exploratory findings. [Methods and prediction handoff](docs/gsva_outcome_handoff.md).
+Run `.venv/bin/python scripts/gsva/pipeline.py --allow-readme-drift --out data/analysis/outcomes-new`
+from the repository root after preparing the GSVA and clinical inputs described
+in [the GSVA guide](scripts/gsva/README.md).
+
 | Cohort | Command | Sources | Guide |
 |---|---|---|---|
 | Taylor/MSKCC | `taylor-gse21034` | GEO **GSE21034 / GPL10264**, cBioPortal **prad_mskcc** | [data dictionary](docs/data_dictionary.md) |
