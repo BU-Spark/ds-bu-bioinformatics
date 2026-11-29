@@ -11,6 +11,8 @@ def main():
     parser.add_argument('--clinical', type=Path, default=Path('data/full-validation-all/processed'))
     parser.add_argument('--out', type=Path, required=True, help='Fresh output directory')
     parser.add_argument('--training-samples', type=Path)
+    parser.add_argument('--scoring-data', type=Path, default=Path('data/full-validation-all'),
+                        help='Original expression source root used by GSVA; clinical updates may be separate')
     parser.add_argument('--allow-readme-drift', action='store_true',
                         help='Record scoring README drift while checking all scientific inputs strictly')
     args = parser.parse_args()
@@ -18,7 +20,7 @@ def main():
         parser.error('--out must not already exist')
     scripts = Path(__file__).resolve().parent
     validation = [sys.executable, str(scripts / 'validate.py'), '--out', str(args.gsva),
-                  '--log', str(args.gsva / 'run.log'), '--data', str(args.clinical.parent)]
+                  '--log', str(args.gsva / 'run.log'), '--data', str(args.scoring_data)]
     if args.allow_readme_drift:
         validation.append('--allow-readme-drift')
     subprocess.run(validation, check=True)

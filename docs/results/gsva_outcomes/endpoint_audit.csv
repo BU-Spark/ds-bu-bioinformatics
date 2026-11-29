@@ -4,12 +4,13 @@ belfast-v1,metastasis,metastasis_event,248,22,248,22,False,130,Recorded status,2
 cambridge-v2,bcr,bcr_event,112,19,112,19,True,133,Time-to-event,19,93,
 cancermap-v1,bcr,bcr_event,0,0,0,0,False,119,No linked outcome labels,0,0,
 cit-fullsource-v1,bcr,bcr_event,79,13,75,13,True,136,Time-to-event,13,62,
-cpc-gene-v1,bcr,bcr_event,0,0,0,0,False,136,No linked outcome labels,0,0,
+cpc-gene-v1,bcr,bcr_event,208,47,208,47,True,136,Time-to-event,47,161,Public expression/outcome subset; exact patient linkage and source duration units verified
+cpc-gene-v1,metastasis,metastasis_event,208,17,208,17,True,136,Time-to-event,17,191,Public expression/outcome subset; exact patient linkage and source duration units verified
 cpgea-public-v1,bcr,bcr_event,122,37,0,0,False,132,Recorded status,37,85,Public secondary derivative; label status without verified follow-up
 cpgea-public-v1,bone_metastasis,source__Bone Metastasis,134,6,0,0,False,132,Recorded status,6,128,Public secondary derivative; label status without verified follow-up
 den-v1,metastasis,metastasis_event,0,0,0,0,False,126,No linked outcome labels,0,0,
 den-v1,bcr,bcr_event,0,0,0,0,False,126,No linked outcome labels,0,0,
-dkfz-eopc-public-recovery-v1,bcr,bcr_event,82,18,0,0,False,124,Recorded status,18,64,Public subset; follow-up time unit unverified
+dkfz-eopc-public-recovery-v1,bcr,bcr_event,82,18,82,18,True,124,Time-to-event,18,64,Public expression/outcome subset; exact patient linkage and source duration units verified
 erho-v1,metastasis,metastasis_event,545,212,0,0,False,126,Recorded status,212,333,Nested case-control sampling; source metastatic-event label
 karnes-v1,metastasis,metastasis_event,0,0,0,0,False,126,No linked outcome labels,0,0,Case-cohort design; linked outcomes unavailable
 klein-v1,metastasis,metastasis_event,0,0,0,0,False,0,No linked outcome labels,0,0,

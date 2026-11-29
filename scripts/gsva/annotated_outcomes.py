@@ -172,6 +172,9 @@ def main():
                args.gsva / "validation.json", args.gsva / "manifest.json"]
     if args.training_samples:
         sources.append(args.training_samples)
+    recovery_manifest = args.clinical.parent / 'recovery_manifest.json'
+    if recovery_manifest.exists():
+        sources.append(recovery_manifest)
     result_rows, audit_rows = [], []
     for study in summary.itertuples():
         name = study.snapshot
@@ -211,6 +214,8 @@ def main():
             time_other = len(time) - time_events
             method, data = None, None
             limit = LIMITS.get(name, "")
+            if meta.get('clinical_recovery'):
+                limit = 'Public expression/outcome subset; exact patient linkage and source duration units verified'
             if not len(score):
                 decision = "No selected training rows"
             elif not len(event):

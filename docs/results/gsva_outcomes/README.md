@@ -2,17 +2,19 @@
 
 **For the November 30 team meeting · Mansur Orazkhan · exploratory discovery analysis**
 
-We tested module activity against each study’s annotated clinical outcomes, rather than only comparing modules with one another. **49 module–outcome associations passed our effect-size and false-discovery filters.** **28 associations (22 distinct modules) also passed the stricter survival shortlist.** These are candidates for follow-up, not validated predictors.
+We tested module activity against each study’s annotated clinical outcomes, rather than only comparing modules with one another. **47 module–outcome associations passed our effect-size and false-discovery filters.** **25 associations (19 distinct modules) also passed the stricter survival shortlist.** These are candidates for follow-up, not validated predictors.
 
 | What was checked? | Result |
 |---|---:|
 | Studies audited | 20 |
-| Annotated study–endpoint combinations | 27 |
-| Combinations actually tested | 20 across 14 studies |
-| Module–outcome tests | 2,446 |
-| Passed effect-size threshold | 544 |
-| Passed effect-size + both FDR filters | 49 |
-| Survival shortlist | 28 associations / 22 modules |
+| Annotated study–endpoint combinations | 28 |
+| Combinations actually tested | 22 across 15 studies |
+| Module–outcome tests | 2,718 |
+| Passed effect-size threshold | 581 |
+| Passed effect-size + both FDR filters | 47 |
+| Survival shortlist | 25 associations / 19 modules |
+
+**Clinical data update:** exact-linked author data recovered BCR and metastatic-relapse follow-up for **208/213 CPC-GENE patients** and confirmed BCR follow-up in months for **82/95 DKFZ patients**. The [20-study clinical audit](../clinical_audit/README.md) identifies the four studies still lacking linked outcome labels and explains which other studies have labels but limited survival analysis. The original screen had 49 evidence associations and 28 survival candidates; the expanded test families now yield 47 and 25 after recalculating FDR with the same thresholds. CPC-GENE is now tested, with no associations passing both effect/FDR filters. DKFZ L60 passes the evidence filters but has a proportional-hazards flag and is excluded from the survival shortlist.
 
 ## 1. Where are the results?
 
@@ -20,28 +22,29 @@ We tested module activity against each study’s annotated clinical outcomes, ra
 
 **Read this chart:** each bar counts module–outcome associations passing the effect and both FDR filters. Teal is the stricter survival subset; the lighter segment contains the other evidence hits. A tested endpoint with zero hits differs from an endpoint that could not be tested.
 
-Seven studies have qualifying associations. **21 of the 28 survival associations come from TCGA**, across PFI and DFI; those endpoints share patients. No tested metastasis or mortality endpoint passed the combined filters. Sparse events, missing labels and restricted designs limit what those negative screens mean.
+8 studies have qualifying associations. **19 of the 25 survival associations come from TCGA**, across PFI and DFI; those endpoints share patients. No tested metastasis or mortality endpoint passed the combined filters. Sparse events, missing labels and restricted designs limit what those negative screens mean.
 
 ## 2. Which modules should the team inspect?
 
-This table contains **all 49 evidence associations**. Arrows indicate the direction of association: ↑ higher scores in recorded cases or earlier events; ↓ lower scores in cases or later events. Directions describe associations and do not establish causal effects.
+This table contains **all 47 evidence associations**. Arrows indicate the direction of association: ↑ higher scores in recorded cases or earlier events; ↓ lower scores in cases or later events. Directions describe associations and do not establish causal effects.
 
 | Study | Endpoint | Method | Events / other | Evidence modules | Survival shortlist |
 |---|---|---|---:|---|---:|
 | Belfast | BCR | Recorded status | 56 / 192 | L16 ↓, L60 ↓ | 0 |
 | CPGEA | BCR | Recorded status | 37 / 85 | L11 ↑, L12 ↑ | 0 |
-| Moscow | BCR | Recorded status | 23 / 82 | L5 ↓, L30 ↓, L86 ↓, L96 ↓, L106 ↓, L107 ↓, L108 ↓, L109 ↓, L116 ↓, L120 ↓, L121 ↓, L125 ↓, L163 ↓, L164 ↓ | 0 |
-| Stockholm | BCR | Survival | 45 / 47 | L11 ↑, L59 ↓, L60 ↓, L83 ↓, L110 ↓, L141 ↑, L145 ↑, L149 ↑ | 6 |
+| DKFZ | BCR | Survival | 18 / 64 | L60 ↓ | 0 |
+| Moscow | BCR | Recorded status | 23 / 82 | L5 ↓, L12 ↑, L30 ↓, L86 ↓, L88 ↓, L96 ↓, L106 ↓, L107 ↓, L108 ↓, L109 ↓, L116 ↓, L120 ↓, L121 ↓, L125 ↓, L163 ↓, L164 ↓ | 0 |
+| Stockholm | BCR | Survival | 45 / 47 | L59 ↓, L83 ↓, L110 ↓, L141 ↑, L149 ↑ | 5 |
 | Sun | RECURRENCE | Recorded status | 39 / 40 | L5 ↓ | 0 |
 | Taylor | DFS | Survival | 27 / 104 | L23 ↑ | 1 |
-| TCGA | PFI | Survival | 91 / 393 | L11 ↑, L12 ↑, L16 ↓, L58 ↓, L59 ↓, L60 ↓, L61 ↓, L62 ↓, L63 ↓, L64 ↓, L74 ↑, L78 ↓, L83 ↓, L110 ↓, L127 ↑, L147 ↑, L157 ↑ | 17 |
+| TCGA | PFI | Survival | 91 / 393 | L11 ↑, L12 ↑, L16 ↓, L58 ↓, L59 ↓, L60 ↓, L61 ↓, L62 ↓, L63 ↓, L74 ↑, L78 ↓, L83 ↓, L110 ↓, L127 ↑, L147 ↑ | 15 |
 | TCGA | DFI | Survival | 30 / 300 | L60 ↓, L121 ↓, L127 ↑, L147 ↑ | 4 |
 
-For module names, effects, hazard ratios, confidence intervals and q-values, open [the 49-row evidence table](evidence_hits.csv). The [endpoint summary](endpoint_summary.csv) includes all 27 combinations, including the endpoints with zero hits or no available analysis.
+For module names, effects, hazard ratios, confidence intervals and q-values, open [the 47-row evidence table](evidence_hits.csv). The [endpoint summary](endpoint_summary.csv) includes all 28 combinations, including the endpoints with zero hits or no available analysis.
 
 ## 3. How large are the survival associations?
 
-![All 28 survival-shortlist hazard ratios, with 95 percent confidence intervals, grouped by cohort and endpoint](figures/survival_forest.png)
+![All survival-shortlist hazard ratios, with 95 percent confidence intervals, grouped by cohort and endpoint](figures/survival_forest.png)
 
 **Read this plot:** each dot is a hazard ratio per one standard deviation higher module score. Bars show nominal 95% confidence intervals; 1 means no association. Blue is lower event hazard and red is higher event hazard. The estimates are unadjusted for clinical factors, selected in the discovery data, and the intervals are not corrected for selection.
 
@@ -49,11 +52,11 @@ Examples: TCGA DNA replication (L11) has PFI HR **1.78 (1.45–2.19)**; Stockhol
 
 ## 4. Do the directions agree across cohorts?
 
-![Signed concordance of the 22 shortlisted modules across seven survival cohorts, with evidence hits marked](figures/cross_cohort_direction.png)
+![Signed concordance of shortlisted modules across survival cohorts, with evidence hits marked](figures/cross_cohort_direction.png)
 
 **Read this heatmap:** blue means higher scores rank later events; red means earlier events. A dot marks an effect-plus-FDR hit. Unmarked cells are still shown so the figure does not hide weak or inconsistent results. Gray NA means the module was not scored. This view uses one recurrence/progression endpoint per survival cohort; the overview and CSVs retain all other endpoints.
 
-**Encouraging:** L59 (AR), L83 (EMT) and L110 (PI3K) qualify for the survival shortlist in both Stockholm and TCGA with matching directions. L60 has HR below 1 and L147 has HR above 1 in all seven displayed cohorts. **Limit:** endpoints differ, studies may overlap, and all cohorts participated in discovery. This is not a held-out replication test.
+**Encouraging:** L59 (AR), L83 (EMT) and L110 (PI3K) qualify for the survival shortlist in both Stockholm and TCGA with matching directions. **Limit:** endpoints differ, studies may overlap, and all cohorts participated in discovery. This is not a held-out replication test.
 
 ## 5. What counts as a hit?
 
@@ -91,9 +94,9 @@ These labels do not replace study-specific definitions, time origins or coding. 
 
 ## Files and reproduction
 
-- [All 2,446 association tests](all_associations.csv), including unsuccessful screens.
-- [544 effect-threshold hits](threshold_hits.csv), before requiring both FDR screens.
-- [49 evidence associations](evidence_hits.csv) and [28 survival associations](survival_candidates.csv).
+- [All 2,718 association tests](all_associations.csv), including unsuccessful screens.
+- [581 effect-threshold hits](threshold_hits.csv), before requiring both FDR screens.
+- [47 evidence associations](evidence_hits.csv) and [25 survival associations](survival_candidates.csv).
 - [Verification](verification.json), [screen settings and source hashes](manifest.json), [scoring validation](scoring_validation.json) and [screen checksums](checksums.sha256).
 - [Methods, team handoff and presentation notes](../../gsva_outcome_handoff.md).
 

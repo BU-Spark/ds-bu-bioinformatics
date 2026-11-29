@@ -1,4 +1,4 @@
-"""Present the frozen full-cohort GSVA outcome release for the team."""
+"""Present the verified GSVA outcome release for the team."""
 import argparse
 import hashlib
 import json
@@ -60,6 +60,8 @@ def endpoint_chart(summary, figures):
             ax.text(max(row.evidence_count, 0) + .3, i, suffix, va='center', fontsize=9, color=GREY)
         else:
             reason = 'No scored modules' if row.scored_modules == 0 else row.decision
+            if row.scored_modules == 0 and row.known_status == 0:
+                reason += '; no outcome labels'
             ax.text(.3, i, 'Not tested · ' + reason.lower(), va='center', fontsize=9, color=GREY)
     ax.invert_yaxis()
     ax.set_xlim(0, max(summary.evidence_count.max() + 9, 15))
@@ -68,7 +70,7 @@ def endpoint_chart(summary, figures):
     ax.set_axisbelow(True)
     ax.grid(axis='x', alpha=.18)
     fig.text(.28, .98, 'Where did the evidence come from?', fontsize=18, weight='bold')
-    fig.text(.28, .95, 'All 27 study–endpoint combinations; zero hits and untestable endpoints are distinct.', fontsize=10)
+    fig.text(.28, .95, f'All {len(summary)} study–endpoint combinations; zero hits and untestable endpoints are distinct.', fontsize=10)
     ax.legend(loc='lower left', bbox_to_anchor=(.28, .91), bbox_transform=fig.transFigure,
               frameon=False, ncol=2, fontsize=9)
     fig.text(.02, .015, 'Counts are associations, not independent discoveries. TCGA endpoints share patients.\n'
@@ -80,6 +82,7 @@ def endpoint_chart(summary, figures):
 def forest(candidates, figures):
     groups = [('tcga-prad-v2', 'pfi'), ('tcga-prad-v2', 'dfi'),
               ('stockholm-v1', 'bcr'), ('taylor-v2', 'dfs')]
+    groups += [key for key in candidates.groupby(['snapshot', 'endpoint']).groups if key not in groups]
     ordered, positions, headings, cursor = [], [], [], 0
     for snapshot, endpoint in groups:
         group = candidates.loc[(candidates.snapshot == snapshot) & (candidates.endpoint == endpoint)]
@@ -114,7 +117,7 @@ def forest(candidates, figures):
     ax.grid(axis='x', alpha=.18)
     ax.set_xlabel('Hazard ratio per 1 SD higher score (log scale)\nLower event hazard  ←  1 = no association  →  Higher event hazard', labelpad=12)
     fig.text(.03, .98, 'Survival shortlist: effect sizes and uncertainty', fontsize=18, weight='bold')
-    fig.text(.03, .955, 'All 28 shortlisted associations · univariable Cox estimates · bars show nominal 95% confidence intervals', fontsize=10)
+    fig.text(.03, .955, f'All {len(candidates)} shortlisted associations · univariable Cox estimates · bars show nominal 95% confidence intervals', fontsize=10)
     ax.text(1.025, 1.005, 'HR (95% CI)', transform=ax.transAxes, weight='bold', fontsize=10)
     fig.text(.02, .018, '* L60 retains an unresolved workbook annotation; its name does not establish a biological mechanism.\n'
              'These selected estimates are measured in the discovery data. No adjustment for clinical factors or external validation is shown.\n'
@@ -125,7 +128,8 @@ def forest(candidates, figures):
 
 
 def consistency(results, candidates, figures):
-    columns = [('cambridge-v2', 'bcr'), ('cit-fullsource-v1', 'bcr'), ('long-v1', 'bcr'),
+    columns = [('cambridge-v2', 'bcr'), ('cit-fullsource-v1', 'bcr'), ('cpc-gene-v1', 'bcr'),
+               ('dkfz-eopc-public-recovery-v1', 'bcr'), ('long-v1', 'bcr'),
                ('mortensen-v1', 'bcr'), ('stockholm-v1', 'bcr'), ('taylor-v2', 'dfs'), ('tcga-prad-v2', 'pfi')]
     modules = sorted(candidates.module.unique(), key=lambda x: int(x[1:]))
     annotations = candidates.drop_duplicates('module').set_index('module').annotation
@@ -139,7 +143,7 @@ def consistency(results, candidates, figures):
                 values[i, j] = row.effect
                 if row.effect_and_fdr:
                     marks.append((i, j))
-    fig, ax = plt.subplots(figsize=(12.5, 12))
+    fig, ax = plt.subplots(figsize=(14.5, 12))
     cmap = plt.get_cmap('RdBu_r').copy()
     cmap.set_bad('#e2e8f0')
     art = ax.imshow(np.ma.masked_invalid(values), cmap=cmap, norm=TwoSlopeNorm(vmin=-.6, vcenter=0, vmax=.6), aspect='auto')
@@ -156,7 +160,7 @@ def consistency(results, candidates, figures):
             else:
                 ax.text(j, i, 'NA', ha='center', va='center', fontsize=9, color=GREY)
     ax.set_title('Do selected modules point in the same direction?', loc='left', fontsize=17, pad=40)
-    ax.text(0, 1.025, '22 distinct shortlisted modules · one recurrence/progression endpoint per survival cohort',
+    ax.text(0, 1.025, f'{len(modules)} distinct shortlisted modules · one recurrence/progression endpoint per survival cohort',
             transform=ax.transAxes, fontsize=10)
     cb = fig.colorbar(art, ax=ax, fraction=.035, pad=.025)
     cb.set_label('Signed concordance (2C − 1)\nBlue: later events at higher scores · Red: earlier events', fontsize=9)
@@ -175,8 +179,8 @@ def make_readme(results, summary, candidates):
         '# GSVA results: modules associated with each study’s outcomes', '',
         '**For the November 30 team meeting · Mansur Orazkhan · exploratory discovery analysis**', '',
         'We tested module activity against each study’s annotated clinical outcomes, rather than only comparing modules with one another. '
-        '**49 module–outcome associations passed our effect-size and false-discovery filters.** '
-        '**28 associations (22 distinct modules) also passed the stricter survival shortlist.** '
+        f'**{len(evidence)} module–outcome associations passed our effect-size and false-discovery filters.** '
+        f'**{len(candidates)} associations ({candidates.module.nunique()} distinct modules) also passed the stricter survival shortlist.** '
         'These are candidates for follow-up, not validated predictors.', '',
         '| What was checked? | Result |', '|---|---:|',
         f'| Studies audited | {summary.snapshot.nunique()} |',
@@ -186,16 +190,24 @@ def make_readme(results, summary, candidates):
         f'| Passed effect-size threshold | {int(results.passes_effect_threshold.sum())} |',
         f'| Passed effect-size + both FDR filters | {len(evidence)} |',
         f'| Survival shortlist | {len(candidates)} associations / {candidates.module.nunique()} modules |', '',
+        '**Clinical data update:** exact-linked author data recovered BCR and metastatic-relapse follow-up for '
+        '**208/213 CPC-GENE patients** and confirmed BCR follow-up in months for **82/95 DKFZ patients**. '
+        'The [20-study clinical audit](../clinical_audit/README.md) identifies the four studies still lacking linked outcome labels '
+        'and explains which other studies have labels but limited survival analysis. '
+        'The original screen had 49 evidence associations and 28 survival candidates; the expanded test families now yield '
+        f'{len(evidence)} and {len(candidates)} after recalculating FDR with the same thresholds. '
+        'CPC-GENE is now tested, with no associations passing both effect/FDR filters. '
+        'DKFZ L60 passes the evidence filters but has a proportional-hazards flag and is excluded from the survival shortlist.', '',
         '## 1. Where are the results?', '',
         '![Every endpoint, with evidence-hit counts and explicit reasons for untested endpoints](figures/endpoint_overview.png)', '',
         '**Read this chart:** each bar counts module–outcome associations passing the effect and both FDR filters. '
         'Teal is the stricter survival subset; the lighter segment contains the other evidence hits. '
         'A tested endpoint with zero hits differs from an endpoint that could not be tested.', '',
-        'Seven studies have qualifying associations. **21 of the 28 survival associations come from TCGA**, across PFI and DFI; '
+        f'{evidence.snapshot.nunique()} studies have qualifying associations. **{int(candidates.snapshot.eq("tcga-prad-v2").sum())} of the {len(candidates)} survival associations come from TCGA**, across PFI and DFI; '
         'those endpoints share patients. No tested metastasis or mortality endpoint passed the combined filters. '
         'Sparse events, missing labels and restricted designs limit what those negative screens mean.', '',
         '## 2. Which modules should the team inspect?', '',
-        'This table contains **all 49 evidence associations**. Arrows indicate the direction of association: '
+        f'This table contains **all {len(evidence)} evidence associations**. Arrows indicate the direction of association: '
         '↑ higher scores in recorded cases or earlier events; ↓ lower scores in cases or later events. '
         'Directions describe associations and do not establish causal effects.', '',
         '| Study | Endpoint | Method | Events / other | Evidence modules | Survival shortlist |',
@@ -209,10 +221,10 @@ def make_readme(results, summary, candidates):
                     f'{row.analysis_events} / {row.analysis_other} | {module_list} | {row.survival_count} |')
     body += [
         '', 'For module names, effects, hazard ratios, confidence intervals and q-values, open '
-        '[the 49-row evidence table](evidence_hits.csv). The [endpoint summary](endpoint_summary.csv) '
-        'includes all 27 combinations, including the endpoints with zero hits or no available analysis.', '',
+        f'[the {len(evidence)}-row evidence table](evidence_hits.csv). The [endpoint summary](endpoint_summary.csv) '
+        f'includes all {len(summary)} combinations, including the endpoints with zero hits or no available analysis.', '',
         '## 3. How large are the survival associations?', '',
-        '![All 28 survival-shortlist hazard ratios, with 95 percent confidence intervals, grouped by cohort and endpoint](figures/survival_forest.png)', '',
+        '![All survival-shortlist hazard ratios, with 95 percent confidence intervals, grouped by cohort and endpoint](figures/survival_forest.png)', '',
         '**Read this plot:** each dot is a hazard ratio per one standard deviation higher module score. '
         'Bars show nominal 95% confidence intervals; 1 means no association. Blue is lower event hazard and red is higher event hazard. '
         'The estimates are unadjusted for clinical factors, selected in the discovery data, and the intervals are not corrected for selection.', '',
@@ -221,13 +233,12 @@ def make_readme(results, summary, candidates):
         'Taylor nuclear transportation (L23) has DFS HR **2.21 (1.44–3.41)**. '
         'L60’s workbook label “Neuroendocrine” remains unresolved; do not interpret its inverse association as a protective biological mechanism.', '',
         '## 4. Do the directions agree across cohorts?', '',
-        '![Signed concordance of the 22 shortlisted modules across seven survival cohorts, with evidence hits marked](figures/cross_cohort_direction.png)', '',
+        '![Signed concordance of shortlisted modules across survival cohorts, with evidence hits marked](figures/cross_cohort_direction.png)', '',
         '**Read this heatmap:** blue means higher scores rank later events; red means earlier events. '
         'A dot marks an effect-plus-FDR hit. Unmarked cells are still shown so the figure does not hide weak or inconsistent results. '
         'Gray NA means the module was not scored. This view uses one recurrence/progression endpoint per survival cohort; '
         'the overview and CSVs retain all other endpoints.', '',
         '**Encouraging:** L59 (AR), L83 (EMT) and L110 (PI3K) qualify for the survival shortlist in both Stockholm and TCGA with matching directions. '
-        'L60 has HR below 1 and L147 has HR above 1 in all seven displayed cohorts. '
         '**Limit:** endpoints differ, studies may overlap, and all cohorts participated in discovery. This is not a held-out replication test.', '',
         '## 5. What counts as a hit?', '',
         '| Analysis | Effect floor | Additional evidence requirement |', '|---|---|---|',
@@ -259,9 +270,9 @@ def make_readme(results, summary, candidates):
         'These labels do not replace study-specific definitions, time origins or coding. '
         'Check [the endpoint audit](endpoint_audit.csv) and each cohort’s metadata.', '',
         '## Files and reproduction', '',
-        '- [All 2,446 association tests](all_associations.csv), including unsuccessful screens.',
-        '- [544 effect-threshold hits](threshold_hits.csv), before requiring both FDR screens.',
-        '- [49 evidence associations](evidence_hits.csv) and [28 survival associations](survival_candidates.csv).',
+        f'- [All {len(results):,} association tests](all_associations.csv), including unsuccessful screens.',
+        f'- [{int(results.passes_effect_threshold.sum())} effect-threshold hits](threshold_hits.csv), before requiring both FDR screens.',
+        f'- [{len(evidence)} evidence associations](evidence_hits.csv) and [{len(candidates)} survival associations](survival_candidates.csv).',
         '- [Verification](verification.json), [screen settings and source hashes](manifest.json), '
         '[scoring validation](scoring_validation.json) and [screen checksums](checksums.sha256).',
         '- [Methods, team handoff and presentation notes](../../gsva_outcome_handoff.md).', '',
@@ -289,9 +300,6 @@ def main():
     results = pd.read_csv(out / 'all_associations.csv')
     summary = pd.read_csv(out / 'endpoint_summary.csv')
     candidates = pd.read_csv(out / 'survival_candidates.csv')
-    release = (len(results), len(summary), int(results.effect_and_fdr.sum()), len(candidates))
-    if release != (2446, 27, 49, 28):
-        raise ValueError('This presentation targets the frozen full-cohort release; update its narrative for a new analysis')
     figures = out / 'figures'
     figures.mkdir(exist_ok=True)
     style()
