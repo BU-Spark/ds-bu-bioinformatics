@@ -18,7 +18,8 @@ Two scores are written per cohort, both standardized within the cohort (mean 0, 
 Cox models (per cohort, and pooled with study strata via pooled_analysis) compare these scores with
 a reference module score, by default CampLab L12 (cycling kinase / proliferation).
 
-Outputs (in --output-dir): <snapshot>_decipher_scores.csv, decipher_per_cohort.csv, decipher_pooled.csv.
+Outputs (in --output-dir): <snapshot>_decipher_scores.csv, decipher_per_cohort.csv, decipher_pooled.csv,
+decipher_forest.csv and decipher_forest.png (signed score per cohort, labelled with its endpoint, and pooled).
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ import numpy as np
 import pandas as pd
 
 from ds_bu_bioinformatics.module_scores import endpoint, load_dataset, module_matrix, pca_score, survival
-from ds_bu_bioinformatics.pooled_analysis import RELIABLE, cohort_frame, fit_cox
+from ds_bu_bioinformatics.pooled_analysis import RELIABLE, cohort_frame, fit_cox, forest_plot
 
 # Gene-set symbol -> symbols used for the same gene in processed genes.csv files.
 ALIASES = {'TSBP1': ('TSBP1', 'C6orf10', 'TSBP'), 'PCAT32': ('PCAT32', 'PCAT-32'),
@@ -94,6 +95,37 @@ def score_cohort(processed: Path, gene_set: pd.DataFrame) -> tuple[pd.DataFrame,
                     'pc1_variance': round(variance, 4), 'expression_transform': transform}
 
 
+DECIPHER_CAPTION = ('HR per SD of the signed Decipher gene-set score (log scale), 95% CI. Blue: cohorts in the pooled '
+                    'model; grey: not pooled; filled = p < 0.05.\nDiamonds: pooled Cox stratified by study. '
+                    'Each cohort keeps its own endpoint. This is a gene-set comparison, not the Decipher score.')
+POOLED_LABELS = {('decipher_signed', 'unadjusted'): 'Pooled, stratified by study',
+                 ('decipher_signed', 'adj_gleason'): 'Pooled + Gleason',
+                 ('decipher_signed', 'adj_gleason_pt3'): 'Pooled + Gleason + pT3+',
+                 ('decipher_signed + {ref}', 'adj_gleason_pt3'): 'Pooled + {ref} + Gleason + pT3+'}
+
+
+def decipher_forest(per: pd.DataFrame, pool: pd.DataFrame, reference: str) -> pd.DataFrame:
+    """Rows for forest_plot: each cohort's signed-score Cox fit, then the pooled models."""
+    rows = []
+    fitted = per.dropna(subset=['decipher_signed_hazard_ratio_per_sd'])
+    fitted = fitted.assign(pooled=fitted.dataset.str.startswith(RELIABLE)).sort_values(['pooled', 'dataset'],
+                                                                                       ascending=[False, True])
+    for r in fitted.itertuples():
+        rows.append({'module': 'decipher_signed', 'row': r.dataset, 'kind': 'cohort' if r.pooled else 'not_pooled',
+                     'endpoint': r.endpoint, 'n': r.eligible, 'events': r.events,
+                     'hr': r.decipher_signed_hazard_ratio_per_sd, 'ci_low': r.decipher_signed_hr_ci_low,
+                     'ci_high': r.decipher_signed_hr_ci_high, 'p': r.decipher_signed_p_value})
+    for (terms, model), label in POOLED_LABELS.items():
+        hit = pool[(pool.terms == terms.format(ref=reference)) & (pool.model == model)] if len(pool) else pool
+        if len(hit):
+            r = hit.iloc[0]
+            rows.append({'module': 'decipher_signed', 'row': label.format(ref=reference), 'kind': 'pooled',
+                         'endpoint': 'mixed', 'n': r.n, 'events': r.events, 'hr': r.decipher_signed_hr,
+                         'ci_low': r.decipher_signed_ci_low, 'ci_high': r.decipher_signed_ci_high,
+                         'p': r.decipher_signed_p})
+    return pd.DataFrame(rows)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--data-dir', type=Path, default=Path('data'), help='Folder containing processed/<snapshot>')
@@ -152,6 +184,11 @@ def main(argv=None) -> int:
                                     **fit_cox(pooled, terms, covariates, 'study')})
     pool = pd.DataFrame(pooled_rows)
     pool.to_csv(output / 'decipher_pooled.csv', index=False)
+    if 'decipher_signed_hazard_ratio_per_sd' in per:
+        forest = decipher_forest(per, pool, args.reference_module)
+        forest.to_csv(output / 'decipher_forest.csv', index=False)
+        forest_plot(forest, {'decipher_signed': 'Decipher gene set (signed score, Erho directions)'},
+                    output / 'decipher_forest.png', DECIPHER_CAPTION)
 
     with pd.option_context('display.width', 200, 'display.max_columns', 30):
         columns = [c for c in ['dataset', 'endpoint', 'genes_signed', 'events', 'decipher_signed_hazard_ratio_per_sd',

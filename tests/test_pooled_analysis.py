@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ds_bu_bioinformatics.pooled_analysis import (fit_cox, gleason_from_grade_group, gleason_from_total,
+from ds_bu_bioinformatics.pooled_analysis import (FOREST_MODELS, fit_cox, forest_table, gleason_from_grade_group, gleason_from_total,
                                                   harmonized_clinical, main, pool)
 
 
@@ -107,6 +107,24 @@ class PooledModelTest(unittest.TestCase):
         self.assertTrue((out / 'pooled_cox_wide.csv').exists())
         orientation = pd.read_csv(out / 'pc1_orientation.csv')
         self.assertTrue((orientation.corr_with_mean_expression > 0).all())
+        # Forest plot: pooled cohorts, then the scored-but-not-pooled cohort, then the pooled models.
+        forest = pd.read_csv(out / 'forest_top.csv')
+        m1 = forest[forest.module == 'M1']
+        self.assertEqual(m1.row.tolist()[:3], ['mortensen-x', 'tcga-prad-x', 'sboner-x'])
+        self.assertEqual(m1.kind.tolist()[:3], ['cohort', 'cohort', 'not_pooled'])
+        self.assertEqual(set(m1.endpoint[:3]), {'bcr'})
+        self.assertEqual(m1.row.tolist()[3:], list(FOREST_MODELS))
+        self.assertTrue(m1.ph_p.between(0, 1).all())
+        self.assertTrue((out / 'forest_top.png').stat().st_size > 0)
+
+    def test_forest_table_drops_case_control_cohort(self):
+        pooled = pool(self.root, self.root / 'scores', ['tcga-prad-x', 'mortensen-x', 'sboner-x'])
+        table = forest_table(pooled, {}, ['M1']).set_index('row')
+        self.assertEqual(table.loc['Pooled, stratified by study', 'n'], 3 * 149)
+        self.assertEqual(table.loc['Pooled, without Sboner', 'n'], 2 * 149)
+        self.assertEqual(table.loc['Pooled, without Sboner', 'cohorts'], 2)
+        self.assertEqual(table.loc['sboner-x', 'cohorts'], 1)
+        self.assertGreater(table.loc['sboner-x', 'hr'], 1.5)
 
 
 if __name__ == '__main__':

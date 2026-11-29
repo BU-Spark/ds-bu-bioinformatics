@@ -20,19 +20,21 @@ positive (higher score = higher module expression); a low value means the module
 co-expressed in that cohort, so PC1 summarizes them poorly.
 
 Outputs (in --output-dir): pooled_cox.csv (long), pooled_cox_wide.csv, pooled_cohorts.csv and,
-with --modules, pc1_orientation.csv.
+with --modules, pc1_orientation.csv; forest_top.csv and forest_top.png (per-cohort and pooled HRs for
+the top modules, each cohort labelled with its endpoint, plus a proportional-hazards test per fit).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import warnings
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from ds_bu_bioinformatics.module_analysis import bh, grade_from_patterns, grade_from_text, number, pt3_plus
+from ds_bu_bioinformatics.module_analysis import bh, grade_from_patterns, grade_from_text, load_labels, number, pt3_plus
 from ds_bu_bioinformatics.module_scores import endpoint, load_dataset, load_modules, module_matrix, pca_score
 
 # Cohorts in the five-cohort summary presented on 11/16; Taylor and Long are provisional.
@@ -134,8 +136,12 @@ def design(frame: pd.DataFrame, terms: list[str], covariates: list[str], strata:
     return x
 
 
-def fit_cox(frame: pd.DataFrame, terms: list[str], covariates=(), strata: str | None = None) -> dict:
-    """Cox fit; returns hazard ratio, 95% CI and p for each term plus n, events, cohorts and C-index."""
+def fit_cox(frame: pd.DataFrame, terms: list[str], covariates=(), strata: str | None = None,
+            check_ph: bool = False) -> dict:
+    """Cox fit; returns hazard ratio, 95% CI and p for each term plus n, events, cohorts and C-index.
+
+    With check_ph, also the proportional-hazards test p for each term (scaled Schoenfeld residuals
+    against rank of time); a small value means the hazard ratio changes over follow-up."""
     from lifelines import CoxPHFitter
     x = design(frame, list(terms), list(covariates), strata)
     with warnings.catch_warnings():
@@ -147,6 +153,13 @@ def fit_cox(frame: pd.DataFrame, terms: list[str], covariates=(), strata: str | 
         row = fit.summary.loc[t]
         out.update({f'{t}_hr': float(row['exp(coef)']), f'{t}_ci_low': float(row['exp(coef) lower 95%']),
                     f'{t}_ci_high': float(row['exp(coef) upper 95%']), f'{t}_p': float(row['p'])})
+    if check_ph:
+        from lifelines.statistics import proportional_hazard_test
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            test = proportional_hazard_test(fit, x, time_transform='rank').summary
+        for t in terms:
+            out[f'{t}_ph_p'] = float(test.loc[t, 'p'])
     return out
 
 
@@ -165,6 +178,129 @@ def pooled_table(pooled: pd.DataFrame, score_columns, models=None) -> pd.DataFra
     table = pd.DataFrame(rows)
     table['q'] = table.groupby('model').p.transform(lambda p: pd.Series(bh(p), index=p.index))
     return table
+
+
+# Cohorts sampled on outcome. Sboner is an extreme-groups case-control design (lethal vs indolent), so its
+# Cox hazard ratios are not cohort estimates; the forest plot adds a pooled fit without it.
+CASE_CONTROL = ('sboner',)
+
+# Pooled rows of the forest plot: label -> (covariates, strata, drop case-control cohorts).
+FOREST_MODELS = {
+    'Pooled, stratified by study': ([], 'study', False),
+    'Pooled, without Sboner': ([], 'study', True),
+    'Pooled + Gleason': (['gleason_cat'], 'study', False),
+    'Pooled + Gleason + pT3+': (['gleason_cat', 'pt3_plus'], 'study', False),
+}
+
+
+def _forest_fit(frame: pd.DataFrame, column: str, covariates, strata, **record) -> dict:
+    record['module'] = column
+    try:
+        result = fit_cox(frame, [column], covariates, strata, check_ph=True)
+        record.update({k.replace(f'{column}_', ''): v for k, v in result.items()})
+    except Exception as error:   # missing module or convergence failure: reported, not fatal
+        record['note'] = f'Cox fit failed: {error}'
+    return record
+
+
+def forest_table(pooled: pd.DataFrame, extra: dict, columns) -> pd.DataFrame:
+    """Per-cohort and pooled Cox estimates for each score column, in plotting order.
+
+    Pooled cohorts come first, then `extra` (name -> cohort_frame) cohorts that are shown but not pooled,
+    then the FOREST_MODELS rows. Every row has its own proportional-hazards test (ph_p)."""
+    cohorts = [(name, group, 'cohort') for name, group in pooled.groupby('study')]
+    cohorts += [(name, extra[name], 'not_pooled') for name in sorted(extra)]
+    rows = []
+    for column in columns:
+        for name, group, kind in cohorts:
+            rows.append(_forest_fit(group, column, [], None, row=name, kind=kind, endpoint=group.endpoint.iat[0]))
+        for label, (covariates, strata, drop) in FOREST_MODELS.items():
+            frame = pooled[~pooled.study.str.startswith(CASE_CONTROL)] if drop else pooled
+            rows.append(_forest_fit(frame, column, covariates, strata, row=label, kind='pooled', endpoint='mixed'))
+    return pd.DataFrame(rows)
+
+
+def _fmt(r) -> str:
+    if pd.isna(r.get('hr')):
+        return 'not fitted'
+    mark = ' †' if r.get('ph_p', np.nan) < 0.05 else ''
+    return f"{r['hr']:.2f} ({r['ci_low']:.2f}–{r['ci_high']:.2f}){mark}"
+
+
+def forest_plot(table: pd.DataFrame, labels: dict, path: Path, caption: str) -> None:
+    """One panel per score: cohorts (endpoint and events in the label), then pooled diamonds.
+
+    `table` needs module, row, kind (cohort / not_pooled / pooled), endpoint, hr, ci_low, ci_high, p, n,
+    events and optionally ph_p; rows are drawn in the order of the first module."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from ds_bu_bioinformatics.module_analysis import BLUE, GRID, INK, MUTED, SECONDARY, SURFACE, _style
+
+    modules = list(dict.fromkeys(table.module))
+    order = table[table.module == modules[0]].reset_index(drop=True)
+    y, ylabels, last = [], [], None
+    for i, r in order.iterrows():
+        position = (y[-1] + 1 if y else 0) + (0.6 if last is not None and r.kind != last and 'pooled' in (r.kind, last) else 0)
+        y.append(position)
+        last = r.kind
+        size = f"{int(r.events)} events" if pd.notna(r.get('events')) else ''
+        if r.kind == 'pooled':
+            ylabels.append(f'{r.row} ({int(r.n)} pts, {size})' if pd.notna(r.get('n')) else r.row)
+        else:
+            tag = ', not pooled' if r.kind == 'not_pooled' else ''
+            ylabels.append(f'{r.row} · {str(r.endpoint).upper()} ({size}{tag})')
+    finite = table[np.isfinite(table.ci_low) & np.isfinite(table.ci_high)] if 'ci_low' in table else table.iloc[:0]
+    low = float(np.clip(finite.ci_low.min(), 0.2, 0.7)) if len(finite) else 0.5
+    high = float(np.clip(finite.ci_high.max(), 1.5, 5.0)) if len(finite) else 2.0
+
+    cols = 1 if len(modules) == 1 else 2
+    nrows = math.ceil(len(modules) / cols)
+    fig, axes = plt.subplots(nrows, cols, figsize=(7.2 * cols + 1.2, (0.3 * len(order) + 1.1) * nrows),
+                             facecolor=SURFACE, squeeze=False)
+    for index, (ax, module) in enumerate(zip(axes.flat, modules)):
+        _style(ax)
+        ax.set_xscale('log')
+        ax.set_xlim(low / 1.15, high * 1.15)
+        ax.axvline(1.0, color=MUTED, linewidth=1, zorder=1)
+        ax.grid(axis='x', color=GRID, linewidth=0.6, zorder=0)
+        rows = table[table.module == module].set_index('row')
+        for position, r in zip(y, order.itertuples()):
+            if r.row not in rows.index:
+                continue
+            record = rows.loc[r.row]
+            if pd.notna(record.get('hr')):
+                lo, hi = max(record.ci_low, low / 1.15), min(record.ci_high, high * 1.15)
+                significant = record.p < 0.05
+                if record.kind == 'pooled':
+                    ax.plot([lo, hi], [position, position], color=INK, linewidth=2, zorder=2)
+                    ax.plot(record.hr, position, 'D', markersize=7, color=INK if significant else SURFACE,
+                            markeredgecolor=INK, markeredgewidth=1.5, zorder=3)
+                else:
+                    color = BLUE if record.kind == 'cohort' else MUTED
+                    ax.plot([lo, hi], [position, position], color=color, linewidth=2, solid_capstyle='round', zorder=2)
+                    ax.plot(record.hr, position, 'o', markersize=7, markeredgewidth=1.5, markeredgecolor=color,
+                            markerfacecolor=color if significant else SURFACE, zorder=3)
+            ax.text(1.02, position, _fmt(record), transform=ax.get_yaxis_transform(), va='center', ha='left',
+                    fontsize=7.5, color=INK if record.kind != 'not_pooled' else SECONDARY)
+        ax.set_ylim(max(y) + 0.7, -0.7)
+        ax.set_yticks(y, ylabels if index % cols == 0 else [''] * len(y))
+        ticks = [t for t in (0.25, 0.5, 0.7, 1, 1.4, 2, 3, 4) if low / 1.15 <= t <= high * 1.15]
+        ax.set_xticks(ticks, [f'{t:g}' for t in ticks])
+        ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+        ax.set_title(labels.get(module, module), color=INK, fontsize=10, loc='left')
+    for ax in list(axes.flat)[len(modules):]:
+        ax.set_visible(False)
+    fig.supxlabel(caption, color=SECONDARY, fontsize=8)
+    fig.tight_layout(w_pad=9)
+    fig.savefig(path, dpi=160, facecolor=SURFACE)
+    plt.close(fig)
+
+
+FOREST_CAPTION = ('HR per SD of score (log scale), 95% CI. Blue circles: pooled cohorts; grey: shown, not pooled; '
+                  'filled = p < 0.05. Diamonds: pooled Cox stratified by study. † = proportional-hazards test p < 0.05.\n'
+                  'Each cohort keeps its own endpoint. "+ Gleason + pT3+" also drops Sboner (no stage). '
+                  'Sboner is an extreme-groups case-control sample (lethal vs indolent).')
 
 
 def orientation_check(data_dir: Path, scores_dir: Path, modules: dict, datasets) -> pd.DataFrame:
@@ -197,6 +333,10 @@ def main(argv=None) -> int:
     parser.add_argument('--modules', type=Path, help='gene,module CSV; enables the PC1 orientation check')
     parser.add_argument('--module-info', type=Path, help='module,category,annotation CSV for readable labels')
     parser.add_argument('--output-dir', type=Path, help='Default: <scores-dir>/pooled')
+    parser.add_argument('--forest-top', type=int, default=8,
+                        help='Forest plot of the N modules with the smallest stratified p (0 = no plot)')
+    parser.add_argument('--forest-module', action='append', default=[],
+                        help='Module to show in the forest plot instead of the top N (repeatable)')
     args = parser.parse_args(argv)
     scores_dir = args.scores_dir or args.data_dir / 'analysis' / 'module_scores'
     output = args.output_dir or scores_dir / 'pooled'
@@ -237,6 +377,25 @@ def main(argv=None) -> int:
               f'{orientation.matches_stored_score.mean():.0%}, positive correlation with mean expression: '
               f'{(orientation.corr_with_mean_expression > 0).mean():.0%}, '
               f'low coherence (< {LOW_COHERENCE}): {int(orientation.low_coherence.sum())}')
+    if args.forest_module or args.forest_top > 0:
+        stratified = table[table.model == 'stratified'].dropna(subset=['p'])
+        shown = args.forest_module or stratified.nsmallest(args.forest_top, 'p').module.tolist()
+        extra = {}   # other scored cohorts (e.g. provisional Taylor, Long): plotted, not pooled
+        for path in sorted(scores_dir.glob('*_scores.csv')):
+            name = path.name[:-len('_scores.csv')]
+            processed = args.data_dir / 'processed' / name
+            if name in datasets or not (processed / 'clinical.csv').exists():
+                continue
+            try:
+                extra[name] = cohort_frame(processed, pd.read_csv(path, dtype={'sample_id': str}).set_index('sample_id'))
+            except ValueError as error:
+                print(f'Forest plot: skipping {name}: {error}')
+        forest = forest_table(pooled, extra, shown)
+        forest.to_csv(output / 'forest_top.csv', index=False)
+        forest_plot(forest, load_labels(args.module_info), output / 'forest_top.png', FOREST_CAPTION)
+        violations = forest[forest.ph_p < 0.05] if 'ph_p' in forest else forest.iloc[:0]
+        print(f'\nForest plot: {len(shown)} modules, {forest.row.nunique()} rows; '
+              f'proportional-hazards p < 0.05 in {len(violations)} of {int(forest.hr.notna().sum())} fits')
     print(f'\nWrote {output}')
     return 0
 

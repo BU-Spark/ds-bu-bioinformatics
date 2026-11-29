@@ -81,6 +81,11 @@ class CommandTest(unittest.TestCase):
             pooled = pd.read_csv(out / 'decipher_pooled.csv')
             self.assertEqual(set(pooled.terms), {'decipher_signed', 'decipher_pca', 'M1', 'decipher_signed + M1'})
             self.assertTrue((pooled.cohorts == 2).all())
+            forest = pd.read_csv(out / 'decipher_forest.csv')
+            self.assertEqual(forest[forest.kind == 'cohort'].row.tolist(), ['mortensen-x', 'tcga-prad-x'])
+            self.assertEqual(set(forest[forest.kind == 'cohort'].endpoint), {'bcr'})
+            self.assertIn('Pooled + M1 + Gleason + pT3+', forest.row.tolist())
+            self.assertTrue((out / 'decipher_forest.png').stat().st_size > 0)
 
 
 if __name__ == '__main__':
