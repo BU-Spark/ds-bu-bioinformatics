@@ -1,5 +1,11 @@
 # Remaining source-data validation and clinical work
 
+The [November 29 clinical audit](results/clinical_audit/README.md) checks all 20
+exports and records a separate downstream recovery of exact-linked CPC-GENE
+outcomes (208 patients) and DKFZ follow-up units/times (82 patients). The original
+source exports described below are preserved. Use the recovered clinical snapshot
+in the [GSVA handoff commands](gsva_outcome_handoff.md) for the current analysis.
+
 All 20 requested cohorts now have processed public source variants with verified
 CSV/H5AD exports (4,073 cohort profiles). The twelve new workflows remain
 experimental for clinical interpretation and analysis design. See the
