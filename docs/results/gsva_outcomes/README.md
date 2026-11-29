@@ -96,6 +96,7 @@ These labels do not replace study-specific definitions, time origins or coding. 
 
 ## Files and reproduction
 
+- **[Download the computed GSVA score matrices](../gsva_scores/README.md)** — ready-to-use CSVs for all cohort exports; no GSVA rerun needed.
 - [All 2,718 association tests](all_associations.csv), including unsuccessful screens.
 - [581 effect-threshold hits](threshold_hits.csv), before requiring both FDR screens.
 - [47 evidence associations](evidence_hits.csv) and [25 survival associations](survival_candidates.csv).
@@ -108,4 +109,4 @@ Regenerate the figures and this page from the committed aggregate CSVs:
 MPLCONFIGDIR=/tmp/dsbio-matplotlib .venv/bin/python scripts/gsva/present_results.py
 ```
 
-The figure script requires pandas, NumPy and Matplotlib, already used by this project. Figures use aggregate results only; no patient records are committed. PNG files render on GitHub; SVG copies support poster or slide reuse. Presentation outputs have their own [checksum manifest](presentation_manifest.json), separate from the analysis checksums.
+The figure script requires pandas, NumPy and Matplotlib, already used by this project. Figures use aggregate results only. The separate score download supplies sample-level GSVA matrices; raw expression and clinical outcome records are not included. PNG files render on GitHub; SVG copies support poster or slide reuse. Presentation outputs have their own [checksum manifest](presentation_manifest.json), separate from the analysis checksums.

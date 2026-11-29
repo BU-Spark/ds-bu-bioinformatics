@@ -273,6 +273,7 @@ def make_readme(results, summary, candidates):
         'These labels do not replace study-specific definitions, time origins or coding. '
         'Check [the endpoint audit](endpoint_audit.csv) and each cohort’s metadata.', '',
         '## Files and reproduction', '',
+        '- **[Download the computed GSVA score matrices](../gsva_scores/README.md)** — ready-to-use CSVs for all cohort exports; no GSVA rerun needed.',
         f'- [All {len(results):,} association tests](all_associations.csv), including unsuccessful screens.',
         f'- [{int(results.passes_effect_threshold.sum())} effect-threshold hits](threshold_hits.csv), before requiring both FDR screens.',
         f'- [{len(evidence)} evidence associations](evidence_hits.csv) and [{len(candidates)} survival associations](survival_candidates.csv).',
@@ -284,7 +285,8 @@ def make_readme(results, summary, candidates):
         'MPLCONFIGDIR=/tmp/dsbio-matplotlib .venv/bin/python scripts/gsva/present_results.py',
         '```', '',
         'The figure script requires pandas, NumPy and Matplotlib, already used by this project. '
-        'Figures use aggregate results only; no patient records are committed. '
+        'Figures use aggregate results only. The separate score download supplies sample-level GSVA matrices; '
+        'raw expression and clinical outcome records are not included. '
         'PNG files render on GitHub; SVG copies support poster or slide reuse. '
         'Presentation outputs have their own [checksum manifest](presentation_manifest.json), separate from the analysis checksums.', '',
     ]
