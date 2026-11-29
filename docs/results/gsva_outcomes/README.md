@@ -14,7 +14,7 @@ We tested module activity against each study’s annotated clinical outcomes, ra
 | Passed effect-size + both FDR filters | 47 |
 | Survival shortlist | 25 associations / 19 modules |
 
-**Clinical data update:** exact-linked author data recovered BCR and metastatic-relapse follow-up for **208/213 CPC-GENE patients** and confirmed BCR follow-up in months for **82/95 DKFZ patients**. The [20-study clinical audit](../clinical_audit/README.md) identifies the four studies still lacking linked outcome labels and explains which other studies have labels but limited survival analysis. The original screen had 49 evidence associations and 28 survival candidates; the expanded test families now yield 47 and 25 after recalculating FDR with the same thresholds. CPC-GENE is now tested, with no associations passing both effect/FDR filters. DKFZ L60 passes the evidence filters but has a proportional-hazards flag and is excluded from the survival shortlist.
+**Clinical data update:** exact-linked author data recovered BCR and metastatic-relapse follow-up for **208/213 CPC-GENE patients** and confirmed BCR follow-up in months for **82/95 DKFZ patients**. The [20-study clinical audit](../clinical_audit/README.md) identifies the four studies still lacking linked outcome labels and explains which other studies have labels but limited survival analysis. CPC-GENE is now tested, with no associations passing both effect/FDR filters. DKFZ L60 passes the evidence filters but has a proportional-hazards flag and is excluded from the survival shortlist.
 
 ## 1. Where are the results?
 
@@ -23,6 +23,8 @@ We tested module activity against each study’s annotated clinical outcomes, ra
 **Read this chart:** each bar counts module–outcome associations passing the effect and both FDR filters. Teal is the stricter survival subset; the lighter segment contains the other evidence hits. A tested endpoint with zero hits differs from an endpoint that could not be tested.
 
 8 studies have qualifying associations. **19 of the 25 survival associations come from TCGA**, across PFI and DFI; those endpoints share patients. No tested metastasis or mortality endpoint passed the combined filters. Sparse events, missing labels and restricted designs limit what those negative screens mean.
+
+**Why are some endpoints not tested?** CancerMap’s clinical workbook is identified but could not be retrieved because the publisher/PMC download routes returned access errors. Den and Karnes lack a verified individual-outcome table linked to our sample IDs in the sources checked. Klein lacks linked outcome labels and eligible module scores. Nakagawa has outcome labels but no eligible module scores on its targeted panel. These are specific data/linkage or gene-coverage limitations, not evidence that the studies never collected outcomes.
 
 ## 2. Which modules should the team inspect?
 

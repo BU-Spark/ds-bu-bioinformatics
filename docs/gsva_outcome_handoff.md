@@ -17,7 +17,7 @@ The current analysis includes recovered CPC-GENE and DKFZ follow-up. Four cohort
 
 The updated screen performed 2,718 module–endpoint tests in 15 studies. There are 47 associations meeting both the effect threshold and the two FDR criteria. Twenty-five associations, representing 19 distinct modules, meet the additional survival shortlist rules. Nineteen survival associations arise from TCGA across two endpoints; they are not independent validations.
 
-The original screen reported 49 evidence associations and 28 survival associations. Recovery adds CPC-GENE BCR and metastatic-relapse tests and changes DKFZ from status-only to survival analysis. This changes the method-wide multiple-testing families, so FDR flags must be recalculated for every test; the effect thresholds are unchanged. CPC-GENE now has 208 matched patients, but neither endpoint passes both effect/FDR filters. DKFZ L60 passes evidence filters but fails the proportional-hazards shortlist filter.
+The screen includes CPC-GENE BCR and metastatic relapse and DKFZ BCR time-to-event analysis. CPC-GENE has 208 matched patients, but neither endpoint passes both effect/FDR filters. DKFZ L60 passes evidence filters but fails the proportional-hazards shortlist filter. See the clinical audit for the specific remaining data and linkage limitations.
 
 - [Every endpoint, including module IDs, signed effects and reasons for omissions](results/gsva_outcomes/endpoint_summary.csv)
 - [All attempted association tests](results/gsva_outcomes/all_associations.csv)

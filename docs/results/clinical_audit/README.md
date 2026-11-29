@@ -2,7 +2,7 @@
 
 **Checked November 29, 2026.** Missing outcomes in an export do not establish that the study lacks clinical data.
 
-The original exports contained some outcome labels in **15/20 studies**. After exact-linked recovery, **16/20 studies** have outcome labels. Nakagawa still has no eligible GSVA modules, so outcome testing now covers 15 studies. Klein has both missing outcome labels and inadequate module coverage.
+**16/20 studies** have some linked outcome labels. Nakagawa still has no eligible GSVA modules, so outcome testing now covers 15 studies. Klein has both missing outcome labels and inadequate module coverage.
 
 ## Recovered from a primary-author repository
 
@@ -38,35 +38,35 @@ No authors were contacted. A request to study authors would need the exact sampl
 
 “Complete time” means a positive individual duration plus a known event/censoring label. It does not by itself authorize ordinary Cox.
 
-| Study / endpoint | Profiles | Known labels before → after | Events after | Complete time before → after | Modules scored |
+| Study / endpoint | Profiles | Known outcome labels | Events | Complete time records | Modules scored |
 |---|---:|---:|---:|---:|---:|
-| belfast-v1 / BCR | 248 | 248 → 248 | 56 | 248 → 248 | 130 |
-| belfast-v1 / METASTASIS | 248 | 248 → 248 | 22 | 248 → 248 | 130 |
-| cambridge-v2 / BCR | 112 | 112 → 112 | 19 | 112 → 112 | 133 |
-| cancermap-v1 / BCR | 134 | 0 → 0 | 0 | 0 → 0 | 119 |
-| cit-fullsource-v1 / BCR | 99 | 79 → 79 | 13 | 75 → 75 | 136 |
-| cpc-gene-v1 / BCR | 213 | 0 → 208 | 47 | 0 → 208 | 136 |
-| cpc-gene-v1 / METASTASIS | 213 | 0 → 208 | 17 | 0 → 208 | 136 |
-| cpgea-public-v1 / BCR | 134 | 122 → 122 | 37 | 0 → 0 | 132 |
-| cpgea-public-v1 / BONE_METASTASIS | 134 | 134 → 134 | 6 | 0 → 0 | 132 |
-| den-v1 / METASTASIS | 139 | 0 → 0 | 0 | 0 → 0 | 126 |
-| den-v1 / BCR | 139 | 0 → 0 | 0 | 0 → 0 | 126 |
-| dkfz-eopc-public-recovery-v1 / BCR | 95 | 82 → 82 | 18 | 0 → 82 | 124 |
-| erho-v1 / METASTASIS | 545 | 545 → 545 | 212 | 0 → 0 | 126 |
-| karnes-v1 / METASTASIS | 235 | 0 → 0 | 0 | 0 → 0 | 126 |
-| klein-v1 / METASTASIS | 182 | 0 → 0 | 0 | 0 → 0 | 0 |
-| long-v1 / BCR | 100 | 100 → 100 | 49 | 91 → 91 | 136 |
-| mortensen-v1 / BCR | 36 | 36 → 36 | 22 | 36 → 36 | 135 |
-| moscow-v1 / BCR | 136 | 105 → 105 | 23 | 0 → 0 | 136 |
-| nakagawa-v1 / PCSM | 596 | 596 → 596 | 103 | 0 → 0 | 0 |
-| sboner-v2 / PCSM | 281 | 281 → 281 | 165 | 281 → 281 | 33 |
-| sboner-v2 / OS | 281 | 281 → 281 | 206 | 281 → 281 | 33 |
-| stockholm-v1 / BCR | 94 | 93 → 93 | 45 | 92 → 92 | 133 |
-| sun-v1 / RECURRENCE | 79 | 79 → 79 | 39 | 0 → 0 | 126 |
-| taylor-v2 / DFS | 131 | 131 → 131 | 27 | 131 → 131 | 135 |
-| tcga-prad-v2 / PFI | 484 | 484 → 484 | 91 | 484 → 484 | 134 |
-| tcga-prad-v2 / OS | 484 | 484 → 484 | 10 | 484 → 484 | 134 |
-| tcga-prad-v2 / DSS | 484 | 482 → 482 | 5 | 482 → 482 | 134 |
-| tcga-prad-v2 / DFI | 484 | 330 → 330 | 30 | 330 → 330 | 134 |
+| belfast-v1 / BCR | 248 | 248 | 56 | 248 | 130 |
+| belfast-v1 / METASTASIS | 248 | 248 | 22 | 248 | 130 |
+| cambridge-v2 / BCR | 112 | 112 | 19 | 112 | 133 |
+| cancermap-v1 / BCR | 134 | 0 | 0 | 0 | 119 |
+| cit-fullsource-v1 / BCR | 99 | 79 | 13 | 75 | 136 |
+| cpc-gene-v1 / BCR | 213 | 208 | 47 | 208 | 136 |
+| cpc-gene-v1 / METASTASIS | 213 | 208 | 17 | 208 | 136 |
+| cpgea-public-v1 / BCR | 134 | 122 | 37 | 0 | 132 |
+| cpgea-public-v1 / BONE_METASTASIS | 134 | 134 | 6 | 0 | 132 |
+| den-v1 / METASTASIS | 139 | 0 | 0 | 0 | 126 |
+| den-v1 / BCR | 139 | 0 | 0 | 0 | 126 |
+| dkfz-eopc-public-recovery-v1 / BCR | 95 | 82 | 18 | 82 | 124 |
+| erho-v1 / METASTASIS | 545 | 545 | 212 | 0 | 126 |
+| karnes-v1 / METASTASIS | 235 | 0 | 0 | 0 | 126 |
+| klein-v1 / METASTASIS | 182 | 0 | 0 | 0 | 0 |
+| long-v1 / BCR | 100 | 100 | 49 | 91 | 136 |
+| mortensen-v1 / BCR | 36 | 36 | 22 | 36 | 135 |
+| moscow-v1 / BCR | 136 | 105 | 23 | 0 | 136 |
+| nakagawa-v1 / PCSM | 596 | 596 | 103 | 0 | 0 |
+| sboner-v2 / PCSM | 281 | 281 | 165 | 281 | 33 |
+| sboner-v2 / OS | 281 | 281 | 206 | 281 | 33 |
+| stockholm-v1 / BCR | 94 | 93 | 45 | 92 | 133 |
+| sun-v1 / RECURRENCE | 79 | 79 | 39 | 0 | 126 |
+| taylor-v2 / DFS | 131 | 131 | 27 | 131 | 135 |
+| tcga-prad-v2 / PFI | 484 | 484 | 91 | 484 | 134 |
+| tcga-prad-v2 / OS | 484 | 484 | 10 | 484 | 134 |
+| tcga-prad-v2 / DSS | 484 | 482 | 5 | 482 | 134 |
+| tcga-prad-v2 / DFI | 484 | 330 | 30 | 330 | 134 |
 
 [Current association results and figures](../gsva_outcomes/README.md) · [Machine-readable audit](clinical_availability.csv) · [Input provenance](audit_manifest.json)

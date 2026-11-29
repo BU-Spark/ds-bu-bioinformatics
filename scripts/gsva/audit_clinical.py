@@ -53,8 +53,7 @@ def main():
     (args.out / 'audit_manifest.json').write_text(json.dumps(summary, indent=2) + '\n')
     lines = ['# Clinical outcome audit: what is missing, and what was recovered', '',
              '**Checked November 29, 2026.** Missing outcomes in an export do not establish that the study lacks clinical data.', '',
-             f'The original exports contained some outcome labels in **{summary["studies_with_any_status_before"]}/20 studies**. '
-             f'After exact-linked recovery, **{summary["studies_with_any_status_after"]}/20 studies** have outcome labels. '
+             f'**{summary["studies_with_any_status_after"]}/20 studies** have some linked outcome labels. '
              'Nakagawa still has no eligible GSVA modules, so outcome testing now covers 15 studies. '
              'Klein has both missing outcome labels and inadequate module coverage.', '',
              '## Recovered from a primary-author repository', '',
@@ -86,12 +85,12 @@ def main():
              '- Missing clinical values in CIT, Long, Stockholm and TCGA affect subsets/endpoints; they do not mean the entire study lacks outcomes.', '',
              '## Every annotated endpoint', '',
              '“Complete time” means a positive individual duration plus a known event/censoring label. It does not by itself authorize ordinary Cox.', '',
-             '| Study / endpoint | Profiles | Known labels before → after | Events after | Complete time before → after | Modules scored |',
+             '| Study / endpoint | Profiles | Known outcome labels | Events | Complete time records | Modules scored |',
              '|---|---:|---:|---:|---:|---:|']
     for row in result.itertuples():
         lines.append(f'| {row.snapshot} / {row.endpoint.upper()} | {row.profiles} | '
-                     f'{row.known_status_before} → {row.known_status_after} | {row.events_after} | '
-                     f'{row.complete_time_records_before} → {row.complete_time_records_after} | {row.scored_modules} |')
+                     f'{row.known_status_after} | {row.events_after} | '
+                     f'{row.complete_time_records_after} | {row.scored_modules} |')
     lines += ['', '[Current association results and figures](../gsva_outcomes/README.md) · '
               '[Machine-readable audit](clinical_availability.csv) · [Input provenance](audit_manifest.json)', '']
     (args.out / 'README.md').write_text('\n'.join(lines))
