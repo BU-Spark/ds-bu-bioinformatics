@@ -1,4 +1,4 @@
-"""Build a GitHub-readable results page and scientific figures from saved tests."""
+"""Present the frozen full-cohort GSVA outcome release for the team."""
 import argparse
 import hashlib
 import json
@@ -30,12 +30,15 @@ def style():
                          'axes.spines.top': False, 'axes.spines.right': False,
                          'axes.titleweight': 'bold', 'axes.labelcolor': '#334155',
                          'text.color': '#172b43', 'axes.edgecolor': '#cbd5e1',
+                         'svg.hashsalt': 'camplab-gsva-results',
                          'savefig.facecolor': 'white'})
 
 
 def save(fig, figures, name):
     fig.savefig(figures / f'{name}.png', dpi=170, bbox_inches='tight')
-    fig.savefig(figures / f'{name}.svg', bbox_inches='tight')
+    svg = figures / f'{name}.svg'
+    fig.savefig(svg, bbox_inches='tight', metadata={'Date': None})
+    svg.write_text('\n'.join(line.rstrip() for line in svg.read_text().splitlines()) + '\n')
     plt.close(fig)
 
 
@@ -286,6 +289,9 @@ def main():
     results = pd.read_csv(out / 'all_associations.csv')
     summary = pd.read_csv(out / 'endpoint_summary.csv')
     candidates = pd.read_csv(out / 'survival_candidates.csv')
+    release = (len(results), len(summary), int(results.effect_and_fdr.sum()), len(candidates))
+    if release != (2446, 27, 49, 28):
+        raise ValueError('This presentation targets the frozen full-cohort release; update its narrative for a new analysis')
     figures = out / 'figures'
     figures.mkdir(exist_ok=True)
     style()
