@@ -7,6 +7,8 @@ We tested module activity against each study’s annotated clinical outcomes, ra
 | What was checked? | Result |
 |---|---:|
 | Studies audited | 20 |
+| Profiles with computed GSVA scores | 3,295 across 18 cohorts |
+| Profiles actually used in outcome tests | 2,703 across 15 cohorts |
 | Annotated study–endpoint combinations | 28 |
 | Combinations actually tested | 22 across 15 studies |
 | Module–outcome tests | 2,718 |
@@ -18,9 +20,9 @@ We tested module activity against each study’s annotated clinical outcomes, ra
 
 ## 1. Where are the results?
 
-![Every endpoint, with evidence-hit counts and explicit reasons for untested endpoints](figures/endpoint_overview.png)
+![Every endpoint: module hits on the left, analyzed profiles and events on the right](figures/endpoint_overview_clinical_v2.png)
 
-**Read this chart:** each bar counts module–outcome associations passing the effect and both FDR filters. Teal is the stricter survival subset; the lighter segment contains the other evidence hits. A tested endpoint with zero hits differs from an endpoint that could not be tested.
+**Read this chart:** each bar counts module–outcome associations passing the effect and both FDR filters. Teal is the stricter survival subset; the lighter segment contains the other evidence hits. A tested endpoint with zero hits differs from an endpoint that could not be tested. **“15 hits / 134 modules” counts modules, not patients.** The columns on the right show the actual analyzed profiles and events/cases. For example, TCGA PFI uses **484 profiles and 91 events**. The overall profile count counts each sample once within its cohort across endpoints; it is not a count of verified unique patients across studies. See [the analyzed-profile counts by cohort](analysis_profiles_by_cohort.csv).
 
 8 studies have qualifying associations. **19 of the 25 survival associations come from TCGA**, across PFI and DFI; those endpoints share patients. No tested metastasis or mortality endpoint passed the combined filters. Sparse events, missing labels and restricted designs limit what those negative screens mean.
 

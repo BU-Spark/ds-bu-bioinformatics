@@ -17,6 +17,8 @@ The current analysis includes recovered CPC-GENE and DKFZ follow-up. Four cohort
 
 The updated screen performed 2,718 module–endpoint tests in 15 studies. There are 47 associations meeting both the effect threshold and the two FDR criteria. Twenty-five associations, representing 19 distinct modules, meet the additional survival shortlist rules. Nineteen survival associations arise from TCGA across two endpoints; they are not independent validations.
 
+There are **3,295 profiles with computed GSVA scores** and **2,703 profiles actually used in outcome tests**. The latter counts each sample once per cohort across the tested endpoints; patients may overlap across studies. The bar chart counts qualifying modules, while its separate right-hand columns show analyzed profiles and events/cases. [Analyzed profiles by cohort](results/gsva_outcomes/analysis_profiles_by_cohort.csv).
+
 The screen includes CPC-GENE BCR and metastatic relapse and DKFZ BCR time-to-event analysis. CPC-GENE has 208 matched patients, but neither endpoint passes both effect/FDR filters. DKFZ L60 passes evidence filters but fails the proportional-hazards shortlist filter. See the clinical audit for the specific remaining data and linkage limitations.
 
 - [Every endpoint, including module IDs, signed effects and reasons for omissions](results/gsva_outcomes/endpoint_summary.csv)

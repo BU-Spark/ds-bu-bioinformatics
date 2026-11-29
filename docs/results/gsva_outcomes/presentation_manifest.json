@@ -1,13 +1,14 @@
 {
-  "/Users/mansurorazkhan/myjam/bu/fall26/ds-bu-bioinformatics/scripts/gsva/present_results.py": "861d6a250edc2c21bb854daadec791e98fbf5119b7314272361ec899e0923580",
+  "/Users/mansurorazkhan/myjam/bu/fall26/ds-bu-bioinformatics/scripts/gsva/present_results.py": "0ef45e2db289f6aea124397079c9718af27dbf192e5ed1c6f17860d8dbcbccee",
   "docs/results/gsva_outcomes/all_associations.csv": "fd9d3b9035e675631779436bb7bfee851896d4785153798c708c8fce9a0b7b0b",
   "docs/results/gsva_outcomes/endpoint_summary.csv": "f4dc01bf88116b485bd3ad5c80c3427f6c2271dc40c2b238397e21409f7153a4",
   "docs/results/gsva_outcomes/survival_candidates.csv": "753fe9d575be7c3799c9ee761ff9f50ce8a66665a079c722b2671c5b6b25799c",
-  "docs/results/gsva_outcomes/README.md": "7cab183a72214e6a67008f76f1688d5275bfa1d37c999812c0ea2846ebe937b9",
+  "docs/results/gsva_outcomes/analysis_profiles_by_cohort.csv": "03d715fa8ef12ed122f5d9e81ec92e506235762558cfd9da5b60217e59c626fd",
+  "docs/results/gsva_outcomes/README.md": "c28567f8d82d777a25d2b5bcf1f5801b875524ab3d887d24eb3d1e40d48c08a7",
   "docs/results/gsva_outcomes/figures/cross_cohort_direction.png": "2d4714017397cf0d023f1c291987963895fbdb1f30ff5fd72e31cd199570a2de",
   "docs/results/gsva_outcomes/figures/cross_cohort_direction.svg": "180358c8898d90bf8887fbed1013f8b475eaa3d507ff023c886c1ddc63124483",
-  "docs/results/gsva_outcomes/figures/endpoint_overview.png": "1d1d041d1f4b4790b55c1db0edfbeb2ef54b2065a7ca9a9c9d4315386356f019",
-  "docs/results/gsva_outcomes/figures/endpoint_overview.svg": "2f31e66efb8b8157b7036a3919062a43169d560f5d173779ef25c1592748e483",
+  "docs/results/gsva_outcomes/figures/endpoint_overview_clinical_v2.png": "4246254fc9213c953546a9ab2cf16e16ca02c8f686606352f81ba6267094211e",
+  "docs/results/gsva_outcomes/figures/endpoint_overview_clinical_v2.svg": "f7b77f47c983267cf75dbe1d3972fede9b7e84ae4248620a1776227f90c8d84e",
   "docs/results/gsva_outcomes/figures/survival_forest.png": "cafee424fbfa26a01e56aab4f11ff78ff0d4bd6f2557e65f896ae29126148687",
   "docs/results/gsva_outcomes/figures/survival_forest.svg": "032d4bc8a77632b4b2a5dbd3c7d4049ea1ebe5b4e6160f8a67dcbf979d715255"
 }

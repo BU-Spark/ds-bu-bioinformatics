@@ -9,7 +9,9 @@
     "karnes-v1",
     "klein-v1"
   ],
+  "profiles_used_in_analysis": 2703,
   "input_sha256": {
+    "docs/results/gsva_outcomes/all_associations.csv": "fd9d3b9035e675631779436bb7bfee851896d4785153798c708c8fce9a0b7b0b",
     "data/full-validation-all/processed/belfast-v1/clinical.csv": "f4862fd78889ccdf013a478cae3c4945bbdaa3ff1c9466046e91b83e1036eda3",
     "data/analysis/clinical-recovery-v2/processed/belfast-v1/clinical.csv": "f4862fd78889ccdf013a478cae3c4945bbdaa3ff1c9466046e91b83e1036eda3",
     "data/full-validation-all/processed/cambridge-v2/clinical.csv": "49af302d5b6e1bc6342eba80b60b0c9a7cdab9b1459e2e1d76338a1e49396275",
@@ -51,5 +53,5 @@
     "data/full-validation-all/processed/tcga-prad-v2/clinical.csv": "0c1948879d89a37a3dc03a24893c544568a1f036e74c21b0208435f4f35f2b57",
     "data/analysis/clinical-recovery-v2/processed/tcga-prad-v2/clinical.csv": "0c1948879d89a37a3dc03a24893c544568a1f036e74c21b0208435f4f35f2b57"
   },
-  "script_sha256": "da0deaf8774f8f268c70e1af509c0a80c14b770341aa3d852b986b8b8e627215"
+  "script_sha256": "a28c7e8de14ca8d599c3e1e519fa538c2a22ea4a7b0e21cc2357721a04f9fa0a"
 }

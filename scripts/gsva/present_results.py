@@ -43,7 +43,10 @@ def save(fig, figures, name):
 
 
 def endpoint_chart(summary, figures):
-    fig, ax = plt.subplots(figsize=(12.5, 12))
+    fig = plt.figure(figsize=(16, 13))
+    grid = fig.add_gridspec(1, 2, width_ratios=[4.4, 1.1], wspace=.14)
+    ax = fig.add_subplot(grid[0, 0])
+    counts = fig.add_subplot(grid[0, 1], sharey=ax)
     y = np.arange(len(summary))
     # Shortlisted survival associations are a subset of all evidence associations.
     ax.barh(y, summary.survival_count, color=TEAL, label='Survival shortlist (subset of evidence hits)')
@@ -54,29 +57,39 @@ def endpoint_chart(summary, figures):
     ax.set_yticks(y, labels)
     for i, row in enumerate(summary.itertuples()):
         if row.tested:
-            suffix = f'{row.evidence_count} / {row.tested} tested'
-            if row.evidence_count == 0:
-                suffix = '0 hits · ' + str(row.tested) + ' tested'
+            hit_word = 'hit' if row.evidence_count == 1 else 'hits'
+            suffix = f'{row.evidence_count} {hit_word} / {row.tested} modules'
             ax.text(max(row.evidence_count, 0) + .3, i, suffix, va='center', fontsize=9, color=GREY)
+            counts.text(.22, i, f'{row.analysis_events + row.analysis_other:,}', ha='center', va='center', fontsize=10)
+            counts.text(.78, i, f'{row.analysis_events:,}', ha='center', va='center', fontsize=10)
         else:
             reason = 'No scored modules' if row.scored_modules == 0 else row.decision
             if row.scored_modules == 0 and row.known_status == 0:
                 reason += '; no outcome labels'
             ax.text(.3, i, 'Not tested · ' + reason.lower(), va='center', fontsize=9, color=GREY)
+            counts.text(.22, i, '—', ha='center', va='center', color=GREY)
+            counts.text(.78, i, '—', ha='center', va='center', color=GREY)
     ax.invert_yaxis()
     ax.set_xlim(0, max(summary.evidence_count.max() + 9, 15))
     ax.set_xlabel('Number of module–outcome associations passing effect and both FDR filters')
     ax.xaxis.set_major_locator(plt.MaxNLocator(integer=True))
     ax.set_axisbelow(True)
     ax.grid(axis='x', alpha=.18)
-    fig.text(.28, .98, 'Where did the evidence come from?', fontsize=18, weight='bold')
-    fig.text(.28, .95, f'All {len(summary)} study–endpoint combinations; zero hits and untestable endpoints are distinct.', fontsize=10)
-    ax.legend(loc='lower left', bbox_to_anchor=(.28, .91), bbox_transform=fig.transFigure,
+    counts.set_axis_off()
+    counts.text(.22, 1.025, 'Profiles\nanalyzed', transform=counts.transAxes, ha='center', weight='bold', fontsize=10)
+    counts.text(.78, 1.025, 'Events /\ncases', transform=counts.transAxes, ha='center', weight='bold', fontsize=10)
+    fig.text(.26, .98, 'Outcome associations: modules and patient profiles', fontsize=18, weight='bold')
+    fig.text(.26, .95, f'All {len(summary)} study–endpoint combinations · bars count MODULES, not patients.', fontsize=11)
+    fig.text(.26, .927, 'Patient profiles and event/case counts are listed separately on the right.', fontsize=10)
+    ax.legend(loc='lower left', bbox_to_anchor=(.26, .89), bbox_transform=fig.transFigure,
               frameon=False, ncol=2, fontsize=9)
-    fig.text(.02, .015, 'Counts are associations, not independent discoveries. TCGA endpoints share patients.\n'
-             'Evidence: effect floor + BH q ≤ 0.05 within endpoint and across method. Exploratory, unadjusted analyses.', fontsize=9, color=GREY)
-    fig.subplots_adjust(left=.28, right=.97, bottom=.09, top=.86)
-    save(fig, figures, 'endpoint_overview')
+    fig.text(.02, .015, 'Profiles analyzed = records used for that endpoint; do not sum rows because endpoints share patients.\n'
+             'Events/cases = observed events in survival analyses or recorded cases in status analyses. Dash = no test performed.\n'
+             'Evidence: effect floor + both BH q ≤ 0.05 filters. Exploratory, unadjusted analyses.', fontsize=9, color=GREY)
+    fig.subplots_adjust(left=.26, right=.98, bottom=.10, top=.83)
+    save(fig, figures, 'endpoint_overview_clinical_v2')
+    for suffix in ['png', 'svg']:
+        (figures / f'endpoint_overview.{suffix}').unlink(missing_ok=True)
 
 
 def forest(candidates, figures):
@@ -172,7 +185,7 @@ def consistency(results, candidates, figures):
     save(fig, figures, 'cross_cohort_direction')
 
 
-def make_readme(results, summary, candidates):
+def make_readme(results, summary, candidates, profile_counts):
     evidence = results.loc[results.effect_and_fdr]
     tested = summary.loc[summary.tested.gt(0)]
     body = [
@@ -184,6 +197,8 @@ def make_readme(results, summary, candidates):
         'These are candidates for follow-up, not validated predictors.', '',
         '| What was checked? | Result |', '|---|---:|',
         f'| Studies audited | {summary.snapshot.nunique()} |',
+        '| Profiles with computed GSVA scores | 3,295 across 18 cohorts |',
+        f'| Profiles actually used in outcome tests | {int(profile_counts.profiles_analyzed.sum()):,} across {len(profile_counts)} cohorts |',
         f'| Annotated study–endpoint combinations | {len(summary)} |',
         f'| Combinations actually tested | {len(tested)} across {tested.snapshot.nunique()} studies |',
         f'| Module–outcome tests | {len(results):,} |',
@@ -197,10 +212,14 @@ def make_readme(results, summary, candidates):
         'CPC-GENE is now tested, with no associations passing both effect/FDR filters. '
         'DKFZ L60 passes the evidence filters but has a proportional-hazards flag and is excluded from the survival shortlist.', '',
         '## 1. Where are the results?', '',
-        '![Every endpoint, with evidence-hit counts and explicit reasons for untested endpoints](figures/endpoint_overview.png)', '',
+        '![Every endpoint: module hits on the left, analyzed profiles and events on the right](figures/endpoint_overview_clinical_v2.png)', '',
         '**Read this chart:** each bar counts module–outcome associations passing the effect and both FDR filters. '
         'Teal is the stricter survival subset; the lighter segment contains the other evidence hits. '
-        'A tested endpoint with zero hits differs from an endpoint that could not be tested.', '',
+        'A tested endpoint with zero hits differs from an endpoint that could not be tested. '
+        '**“15 hits / 134 modules” counts modules, not patients.** The columns on the right show the actual analyzed profiles and events/cases. '
+        'For example, TCGA PFI uses **484 profiles and 91 events**. '
+        'The overall profile count counts each sample once within its cohort across endpoints; it is not a count of verified unique patients across studies. '
+        'See [the analyzed-profile counts by cohort](analysis_profiles_by_cohort.csv).', '',
         f'{evidence.snapshot.nunique()} studies have qualifying associations. **{int(candidates.snapshot.eq("tcga-prad-v2").sum())} of the {len(candidates)} survival associations come from TCGA**, across PFI and DFI; '
         'those endpoints share patients. No tested metastasis or mortality endpoint passed the combined filters. '
         'Sparse events, missing labels and restricted designs limit what those negative screens mean.', '',
@@ -305,15 +324,16 @@ def main():
     results = pd.read_csv(out / 'all_associations.csv')
     summary = pd.read_csv(out / 'endpoint_summary.csv')
     candidates = pd.read_csv(out / 'survival_candidates.csv')
+    profile_counts = pd.read_csv(out / 'analysis_profiles_by_cohort.csv')
     figures = out / 'figures'
     figures.mkdir(exist_ok=True)
     style()
     endpoint_chart(summary, figures)
     forest(candidates, figures)
     consistency(results, candidates, figures)
-    (out / 'README.md').write_text(make_readme(results, summary, candidates))
+    (out / 'README.md').write_text(make_readme(results, summary, candidates, profile_counts))
     paths = [Path(__file__), out / 'all_associations.csv', out / 'endpoint_summary.csv',
-             out / 'survival_candidates.csv', out / 'README.md', *sorted(figures.glob('*'))]
+             out / 'survival_candidates.csv', out / 'analysis_profiles_by_cohort.csv', out / 'README.md', *sorted(figures.glob('*'))]
     provenance = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
     (out / 'presentation_manifest.json').write_text(json.dumps(provenance, indent=2) + '\n')
     print(f'Created team results page and three PNG/SVG figure pairs in {out}')

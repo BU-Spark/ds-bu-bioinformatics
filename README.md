@@ -9,6 +9,7 @@ preserves separate features sharing a gene, and exports aligned CSV and AnnData
 for endpoint results, module lists, hazard-ratio plots and cross-cohort directions.
 The screen found 47 effect-plus-FDR associations and 25 survival-shortlist associations;
 these are exploratory findings. [Methods and prediction handoff](docs/gsva_outcome_handoff.md).
+The outcome screen uses **2,703 cohort profiles across 15 studies**; module-hit counts in the figures are separate from profile counts.
 **Score files:** [Download the computed GSVA matrices](docs/results/gsva_scores/README.md); no rerun is needed.
 The [clinical-data audit](docs/results/clinical_audit/README.md) explains recovered outcomes and remaining gaps.
 Use the reproducible commands in the methods guide to prepare the recovered clinical snapshot and rerun the screen.

@@ -4,6 +4,8 @@
 
 **16/20 studies** have some linked outcome labels. Nakagawa still has no eligible GSVA modules, so outcome testing now covers 15 studies. Klein has both missing outcome labels and inadequate module coverage.
 
+**2,703 cohort profiles contribute to the outcome tests.** This counts each sample once within its cohort across tested endpoints; cross-study patient overlap is not resolved. It is distinct from 3,295 profiles with computed GSVA scores and from the number of modules tested. [Analyzed profiles by cohort](../gsva_outcomes/analysis_profiles_by_cohort.csv).
+
 ## Recovered from a primary-author repository
 
 - **CPC-GENE:** exact CPCG identifiers match 208/213 expression patients. Added BCR (47 events) and metastatic relapse (17 events), with individual durations. The other five remain missing. Source BCR times are months; metastatic-relapse times are years and are multiplied by 12.

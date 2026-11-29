@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 from annotated_outcomes import endpoints
-from outcomes import LEGACY
+from outcomes import LEGACY, clinical_endpoint
 
 
 def main():
@@ -16,15 +16,33 @@ def main():
     parser.add_argument('--after', type=Path, required=True)
     parser.add_argument('--gsva', type=Path, default=Path('data/analysis/camplab-gsva-v3'))
     parser.add_argument('--out', type=Path, default=Path('docs/results/clinical_audit'))
+    parser.add_argument('--screen', type=Path, default=Path('docs/results/gsva_outcomes'))
     args = parser.parse_args()
     coverage = pd.read_csv(args.gsva / 'cohort_summary.csv').set_index('snapshot')
-    rows, inputs = [], {}
+    rows, inputs, contribution = [], {}, []
+    screen_path = args.screen / 'all_associations.csv'
+    associations = pd.read_csv(screen_path)
+    inputs[str(screen_path)] = hashlib.sha256(screen_path.read_bytes()).hexdigest()
     for path in sorted(args.after.glob('*/clinical.csv')):
         name = path.parent.name
         original_path = args.before / name / 'clinical.csv'
         original = pd.read_csv(original_path, low_memory=False)
         current = pd.read_csv(path, low_memory=False)
         pd.testing.assert_series_equal(original.sample_id, current.sample_id)
+        tested = associations.loc[associations.snapshot.eq(name)]
+        if not tested.empty:
+            indexed = current.set_index('sample_id')
+            event_columns = {e: v for e, col, v in endpoints(indexed, name)}
+            used = set()
+            for endpoint, group in tested.groupby('endpoint'):
+                ids = (set(clinical_endpoint(indexed, endpoint).index)
+                       if group.method.iloc[0] == 'time_to_event'
+                       else set(event_columns[endpoint].dropna().index))
+                if not group.n.eq(len(ids)).all():
+                    raise ValueError(f'{name}/{endpoint}: analyzed-profile count differs from saved tests')
+                used.update(ids)
+            contribution.append({'snapshot': name, 'profiles_analyzed': len(used),
+                                 'analyzed_endpoints': tested.endpoint.nunique()})
         for p in [original_path, path]:
             inputs[str(p)] = hashlib.sha256(p.read_bytes()).hexdigest()
         original_endpoints = {e: values for e, col, values in endpoints(original, name)}
@@ -45,10 +63,12 @@ def main():
     result = pd.DataFrame(rows)
     args.out.mkdir(parents=True, exist_ok=True)
     result.to_csv(args.out / 'clinical_availability.csv', index=False)
+    pd.DataFrame(contribution).to_csv(args.screen / 'analysis_profiles_by_cohort.csv', index=False)
     summary = {'studies': result.snapshot.nunique(), 'endpoints_after': len(result),
                'studies_with_any_status_before': int(result.groupby('snapshot').known_status_before.max().gt(0).sum()),
                'studies_with_any_status_after': int(result.groupby('snapshot').known_status_after.max().gt(0).sum()),
                'studies_with_no_status_after': result.groupby('snapshot').known_status_after.max().loc[lambda x: x.eq(0)].index.tolist(),
+               'profiles_used_in_analysis': sum(row['profiles_analyzed'] for row in contribution),
                'input_sha256': inputs, 'script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     (args.out / 'audit_manifest.json').write_text(json.dumps(summary, indent=2) + '\n')
     lines = ['# Clinical outcome audit: what is missing, and what was recovered', '',
@@ -56,6 +76,10 @@ def main():
              f'**{summary["studies_with_any_status_after"]}/20 studies** have some linked outcome labels. '
              'Nakagawa still has no eligible GSVA modules, so outcome testing now covers 15 studies. '
              'Klein has both missing outcome labels and inadequate module coverage.', '',
+             f'**{summary["profiles_used_in_analysis"]:,} cohort profiles contribute to the outcome tests.** '
+             'This counts each sample once within its cohort across tested endpoints; cross-study patient overlap is not resolved. '
+             'It is distinct from 3,295 profiles with computed GSVA scores and from the number of modules tested. '
+             '[Analyzed profiles by cohort](../gsva_outcomes/analysis_profiles_by_cohort.csv).', '',
              '## Recovered from a primary-author repository', '',
              '- **CPC-GENE:** exact CPCG identifiers match 208/213 expression patients. Added BCR (47 events) and metastatic relapse (17 events), with individual durations. The other five remain missing. Source BCR times are months; metastatic-relapse times are years and are multiplied by 12.',
              '- **DKFZ:** exact patient identifiers match 82/95 expression patients. All 82 event labels and numeric durations agree with the original exported source fields. Author figure code confirms months; 18 BCR events now have usable time-to-event records. The other 13 remain missing.', '',
