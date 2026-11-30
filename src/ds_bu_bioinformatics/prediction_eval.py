@@ -255,7 +255,29 @@ def cross_validate(features: pd.DataFrame, months, event, repeats=5, k=5, seed=0
 
 
 # ------------------------------------------------------------------------------------------ driver
-def load_cohort(processed: Path, scores_dir: Path, top_genes: int, gene_set=None, endpoint_name=None, module_subset=None):
+# Biology groups, defined from the atlas annotation labels (modules/camplab_modules_info.csv) before any outcome was
+# inspected. Each group score is the mean of its modules' scores, so a handful of features replaces ~114.
+BIOLOGY_GROUPS = {
+    'proliferation': {'DNA replication', 'Cycling kinase'},
+    'ar_pathway': {'AR pathway'},
+    'luminal_secretory': {'Luminal', 'Luminal/Secretory', 'Secretory'},
+    'stress': {'Stress Respose', 'Heatshock', 'ER stress and modifications', 'Glutathione'},
+    'stroma_emt': {'Stromal Remodelling', 'ECM', 'EMT'},
+    'immune': {'MHC Class I', 'MHC Class II', 'cytokine', 'Interfron', 'Hematopoietic differentiation', 'PD-1 Regulation'},
+}
+
+
+def group_scores(modules: pd.DataFrame, info: pd.DataFrame) -> pd.DataFrame:
+    labels = info.set_index('module').annotation
+    out = {}
+    for group, names in BIOLOGY_GROUPS.items():
+        members = [m for m in modules.columns if labels.get(m) in names]
+        if members:
+            out[group] = modules[members].mean(axis=1)
+    return pd.DataFrame(out, index=modules.index)
+
+
+def load_cohort(processed: Path, scores_dir: Path, top_genes: int, gene_set=None, endpoint_name=None, module_subset=None, module_info=None):
     expression, genes, clinical, metadata, _ = load_dataset(processed)
     name, event, months, eligible = endpoint(clinical, metadata, processed.name)
     if endpoint_name and endpoint_name != name:   # e.g. Belfast: metastasis instead of the default BCR
@@ -274,6 +296,8 @@ def load_cohort(processed: Path, scores_dir: Path, top_genes: int, gene_set=None
         'ids': clinical.sample_id[keep].tolist(),
     }
     cohort['modules'] = scores.loc[cohort['ids']].reset_index(drop=True)
+    if module_info is not None:
+        cohort['groups'] = group_scores(cohort['modules'], module_info)
     cohort['genes'] = gene_features(expression, genes, top_genes).loc[cohort['ids']].reset_index(drop=True)
     if gene_set is not None:
         # Direction of each gene was learned in Erho (GSE46691), not in these cohorts: no outcome leakage.
@@ -288,12 +312,16 @@ def evaluate_cohort(cohort: dict, repeats: int, k: int, seed: int, model='ridge'
     sets = {'modules': cohort['modules'], 'genes': cohort['genes']}
     if 'decipher' in cohort:
         sets['decipher'] = cohort['decipher']
+    if 'groups' in cohort:
+        sets['groups'] = cohort['groups']
     clin = cohort['clinical']
     complete = clin.notna().all(axis=1) if clin.shape[1] else pd.Series(True, index=cohort['modules'].index)
     mask = complete.to_numpy()
     if clin.shape[1]:
         sets['clinical'] = clin
         sets['modules+clinical'] = pd.concat([cohort['modules'], clin], axis=1)
+        if 'groups' in cohort:
+            sets['groups+clinical'] = pd.concat([cohort['groups'], clin], axis=1)
         if 'decipher' in cohort:
             sets['decipher+clinical'] = pd.concat([cohort['decipher'], clin], axis=1)
     rows = []
@@ -330,6 +358,45 @@ def leave_one_cohort_out(cohorts: list[dict], penalty: float = 1.0) -> pd.DataFr
                      'events': int(held['event'].sum()), 'n_modules': len(shared),
                      'c_index': _cindex(held['months'], held['event'], risk)})
     return pd.DataFrame(rows)
+
+
+def leave_one_cohort_out_paired(cohorts: list[dict], penalty: float = 1.0) -> pd.DataFrame:
+    """LOCO with a clinical-only baseline: train on the other cohorts (stratified by cohort), test on the held-out one.
+
+    Clinical = the covariates recorded in every cohort (in practice Gleason group). All three feature sets are
+    fitted and scored on the same patients (complete clinical data) so the differences are paired.
+    """
+    modules = sorted(set.intersection(*(set(c['modules'].columns) for c in cohorts)))
+    clinical = sorted(set.intersection(*(set(c['clinical'].columns) for c in cohorts)))
+    if not clinical:
+        return pd.DataFrame()
+    sets = {'clinical': clinical, 'modules': modules, 'modules+clinical': modules + clinical}
+    groups = sorted(set.intersection(*(set(c['groups'].columns) for c in cohorts))) if all('groups' in c for c in cohorts) else []
+    if groups:
+        sets.update({'groups': groups, 'groups+clinical': groups + clinical})
+    rows = []
+    for held in cohorts:
+        train = [c for c in cohorts if c['name'] != held['name']]
+
+        def table(c):
+            return pd.concat([c['modules'][modules], c['clinical'][clinical]] + ([c['groups'][groups]] if groups else []), axis=1).assign(
+                months=c['months'], event=c['event'], cohort=c['name'])
+        frame = pd.concat([table(c) for c in train], ignore_index=True).dropna()
+        test = table(held).dropna()
+        for label, cols in sets.items():
+            mean, sd = frame[cols].mean(), frame[cols].std(ddof=1).replace(0, 1.0)
+            fit = frame.copy()
+            fit[cols] = (fit[cols] - mean) / sd
+            model = _fit_strata(fit[cols + ['months', 'event', 'cohort']], penalty)
+            risk = model.predict_partial_hazard((test[cols] - mean) / sd)
+            rows.append({'held_out': held['name'], 'endpoint': held['endpoint'], 'feature_set': label,
+                         'n': len(test), 'events': int(test.event.sum()), 'n_features': len(cols),
+                         'c_index': _cindex(test.months.to_numpy(), test.event.to_numpy(), risk)})
+    out = pd.DataFrame(rows)
+    base = out[out.feature_set == 'clinical'].set_index('held_out').c_index
+    out['delta_vs_clinical'] = out.c_index - out.held_out.map(base)
+    out.loc[out.feature_set == 'clinical', 'delta_vs_clinical'] = np.nan
+    return out
 
 
 def _fit_strata(frame: pd.DataFrame, penalizer: float):
@@ -378,6 +445,8 @@ def main(argv=None) -> int:
     parser.add_argument('--endpoint', action='append', default=[], metavar='SNAPSHOT=ENDPOINT',
                         help='Use a non-default endpoint for a cohort, e.g. belfast-v1=metastasis (repeatable)')
     parser.add_argument('--modules-subset', default='', help='Comma-separated module IDs to use, e.g. L12,L156,L60')
+    parser.add_argument('--module-info', type=Path, default=Path('modules/camplab_modules_info.csv'),
+                        help='Module annotation table used to build biology-group scores; skipped if missing')
     parser.add_argument('--top-genes', type=int, default=200)
     parser.add_argument('--decipher-gene-set', type=Path, default=Path('modules/decipher_erho2013.csv'),
                         help='Decipher comparison gene set; pass an empty path to skip')
@@ -397,9 +466,10 @@ def main(argv=None) -> int:
     overrides = dict(item.split('=', 1) for item in args.endpoint)
     subset = [m.strip() for m in args.modules_subset.split(',') if m.strip()]
     gene_set = load_gene_set(args.decipher_gene_set) if args.decipher_gene_set.is_file() else None
+    info = pd.read_csv(args.module_info) if args.module_info.is_file() else None
     cohorts, frames = [], []
     for name in names:
-        cohort = load_cohort(root / name, args.scores_dir, args.top_genes, gene_set, overrides.get(name), subset)
+        cohort = load_cohort(root / name, args.scores_dir, args.top_genes, gene_set, overrides.get(name), subset, info)
         print(f'{name}: {cohort["endpoint"]} n={len(cohort["event"])} events={int(cohort["event"].sum())} '
               f'modules={cohort["modules"].shape[1]} clinical={cohort["clinical_notes"] or "none"}', flush=True)
         if cohort['event'].sum() < MIN_EVENTS:
@@ -410,6 +480,11 @@ def main(argv=None) -> int:
     results = pd.concat(frames, ignore_index=True)
     summary = summarize(results)
     loco = leave_one_cohort_out(cohorts) if len(cohorts) > 1 else pd.DataFrame()
+    paired = leave_one_cohort_out_paired(cohorts) if len(cohorts) > 1 else pd.DataFrame()
+    paired.to_csv(output / 'loco_with_clinical_baseline.csv', index=False, float_format='%.5g')
+    if len(paired):
+        print(paired.pivot(index='held_out', columns='feature_set', values='c_index').round(3).assign(
+            mean_delta=paired[paired.feature_set == 'modules+clinical'].delta_vs_clinical.mean()).to_string())
     results.to_csv(output / 'cv_results.csv', index=False, float_format='%.5g')
     summary.to_csv(output / 'summary.csv', index=False, float_format='%.5g')
     loco.to_csv(output / 'loco.csv', index=False, float_format='%.5g')
