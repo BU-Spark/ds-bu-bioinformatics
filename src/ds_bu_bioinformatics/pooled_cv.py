@@ -172,7 +172,7 @@ def main(argv=None) -> int:
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--output-dir', type=Path, default=Path('data/analysis/pooled_cv'))
     args = parser.parse_args(argv)
-    from ds_bu_bioinformatics.prediction_eval import MIN_EVENTS, group_scores
+    from ds_bu_bioinformatics.prediction_eval import MIN_EVENTS
     root = args.data_dir / 'processed'
     names = args.snapshot or sorted(p.name[:-len('_scores.csv')] for p in args.scores_dir.glob('*_scores.csv'))
     overrides = dict(item.split('=', 1) for item in args.endpoint)

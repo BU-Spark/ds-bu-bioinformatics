@@ -46,12 +46,20 @@ def pca_module_scores(processed: Path, modules_path: Path):
     return pd.DataFrame(scores), expression, genes, clinical
 
 
+def _require_sklearn():
+    try:
+        import sklearn  # noqa: F401
+    except ImportError as error:   # scikit-learn is not in the lockfile; it comes with scikit-survival
+        raise SystemExit('classification_eval needs scikit-learn: run with `uv run --with scikit-survival ...`') from error
+
+
 def _auc(y, score) -> float:
     from sklearn.metrics import roc_auc_score
     return float(roc_auc_score(y, score))
 
 
 def _fit_predict(train_x: pd.DataFrame, train_y, test_x: pd.DataFrame, seed: int) -> np.ndarray:
+    _require_sklearn()
     from sklearn.linear_model import LogisticRegression
     mean, sd = train_x.mean(), train_x.std(ddof=1).replace(0, 1.0)
     a, b = (train_x - mean) / sd, (test_x - mean) / sd

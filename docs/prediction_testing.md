@@ -2,9 +2,21 @@
 
 Question: do CampLab atlas modules predict outcomes in bulk cohorts, and better than individual genes, the
 Decipher gene set, or clinical variables? Results from November 29-30, 2026 on the locally rebuilt cohorts, using
-PCA module scores (`module-scores`). Mansur's GSVA scores were also tested (see below).
+PCA module scores (`pca_all_cohorts`). Mansur's GSVA scores were also tested (see below).
 
 ## Commands
+
+Setup. The commands below read cohort snapshots from `data/processed/<snapshot>` (see [rebuilding.md](rebuilding.md)) and
+PCA module scores. Build the scores first, using the CampLab module file in `modules/camplab_modules.csv`:
+
+```bash
+uv run python -m ds_bu_bioinformatics.pca_all_cohorts --data-dir data --modules modules/camplab_modules.csv \
+    --output-dir data/analysis/camplab_scores
+```
+
+This writes one `<snapshot>_scores.csv` per cohort (the scores-only PCA run, see [module_scoring.md](module_scoring.md)). The Erho classification and the random-forest and
+gradient-boosting models also need scikit-learn and scikit-survival, which are not in the lockfile: prefix those commands
+with `uv run --with scikit-survival`. Tests for these modules skip themselves when scikit-learn is missing.
 
 ```bash
 # Per-cohort repeated CV (ridge/lasso Cox, RSF, GBM) and leave-one-cohort-out with a clinical baseline
