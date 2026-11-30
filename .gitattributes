@@ -1,0 +1,4 @@
+# Keep review focused on analysis code and explanations; outputs remain accessible.
+docs/results/gsva_outcomes/*.csv linguist-generated=true
+docs/results/gsva_outcomes/figures/* linguist-generated=true
+docs/results/clinical_audit/*.csv linguist-generated=true

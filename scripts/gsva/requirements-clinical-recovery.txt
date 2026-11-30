@@ -1,0 +1,2 @@
+# Optional reader for pinned primary-author clinical RDS files; no R runtime needed.
+rdata==1.1.0

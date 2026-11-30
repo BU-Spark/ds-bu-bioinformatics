@@ -1,0 +1,4 @@
+snapshot,endpoint,profiles,matched,events,source_records_not_in_assay,original_source_unit
+cpc-gene-v1,bcr,213,208,47,171,months
+cpc-gene-v1,metastasis,213,208,17,171,years
+dkfz-eopc-public-recovery-v1,bcr,95,82,18,0,months

@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "handoff_script_sha256": "6fa4f58ef300147d250f457734a8783c2a2344192fe7e527b00ea351d3671596",
+  "tests": 2718,
+  "studies": 20,
+  "endpoints": 28,
+  "evidence_associations": 47,
+  "survival_associations": 25,
+  "distinct_survival_modules": 19,
+  "absolute_effect_ge_0_8": 2,
+  "screened_training_rows_only": false
+}
