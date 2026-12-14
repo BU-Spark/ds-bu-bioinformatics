@@ -36,7 +36,7 @@ Original ZIP SHA-256: `9cfa5a9b7e84ebb3d11a14e8340819bc789aab9b3d029ab4b153f1ab1
 - `clinical-recovery/recovery_manifest.json`, `cohort_inventory.csv` and `documentation/`: provenance, inventory and eligibility documentation.
 - `README.txt`, `archive_manifest.json`, `SHA256SUMS`: archive guidance, file inventory and internal file checksums.
 
-Snapshots: Belfast, Cambridge, CancerMap, CIT, CPC-GENE, CPGEA, Den, DKFZ, Erho, Karnes, Klein, Long, Mortensen, Moscow, Nakagawa, Sboner, Stockholm, Sun, Taylor and TCGA. Exact snapshot identifiers are listed in `dataset_archive_manifest.json`'s reconstructed archive inventory and the ZIP's `cohort_inventory.csv`.
+Snapshots: Belfast, Cambridge, CancerMap, CIT, CPC-GENE, CPGEA, Den, DKFZ, Erho, Karnes, Klein, Long, Mortensen, Moscow, Nakagawa, Sboner, Stockholm, Sun, Taylor and TCGA. Exact snapshot identifiers are listed in the ZIP's `cohort_inventory.csv` and internal `archive_manifest.json`.
 
 Read the internal README and metadata before analysis. Missing values, gene coverage, endpoint definitions, sampling restrictions and possible cross-study patient overlap remain limitations. The cohort counts are not globally deduplicated patient counts. These files do not establish that every profile is eligible for GSVA or outcome testing. Raw source caches, dependency environments and the client module workbook are not included; GSVA scores and model-result tables are separate deliverables. Provenance files can reference original workspace paths.
 
