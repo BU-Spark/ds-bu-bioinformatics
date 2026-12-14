@@ -69,6 +69,8 @@ Please make sure it reflects what you see on the documents (project description)
 
 ## Data locations
 
+* [Processed datasets for all 20 cohorts](fa26/data/processed-datasets/README.md): CSV and AnnData exports, separate recovered clinical records, checksums and reconstruction instructions. Large archive segments are stored with Git LFS.
+
 In this section, you should include the location of all of your datasets for the project (if applicable)
 
 <a href="dataset-documentation">Dataset Documentation</a>

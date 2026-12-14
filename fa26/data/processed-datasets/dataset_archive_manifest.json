@@ -1,0 +1,22 @@
+{
+  "original_name": "processed-datasets-all-20-cohorts.zip",
+  "original_bytes": 4439354004,
+  "original_sha256": "9cfa5a9b7e84ebb3d11a14e8340819bc789aab9b3d029ab4b153f1ab1632420c",
+  "parts": [
+    {
+      "name": "processed-datasets-all-20-cohorts.zip.part001",
+      "size": 1610612736,
+      "sha256": "04567eaa5b4756a09de8a8b1ebf0a1282cb26ae1c84eef4ea4893e012a9af73c"
+    },
+    {
+      "name": "processed-datasets-all-20-cohorts.zip.part002",
+      "size": 1610612736,
+      "sha256": "5460bdc02d40c1ddebd5487641250224b5e5793afa9d10ee19347a26d6295aa8"
+    },
+    {
+      "name": "processed-datasets-all-20-cohorts.zip.part003",
+      "size": 1218128532,
+      "sha256": "ff0ef1f0ef57789b45bb8aedee5137e6405e545a9af63a19b55bb965e2174153"
+    }
+  ]
+}
